@@ -18,6 +18,7 @@ import { setupLimitsRoutes } from './limitsRoutes';
 import { Hono } from "hono";
 import { AppEnv } from "../../types/appenv";
 import { setupStatusRoutes } from './statusRoutes';
+import { setupHeliosRoutes } from '../../helios/api';
 
 export function setupRoutes(app: Hono<AppEnv>): void {
     // Health check route
@@ -79,4 +80,7 @@ export function setupRoutes(app: Hono<AppEnv>): void {
 
     // Usage limits and free tier routes
     setupLimitsRoutes(app);
+
+    // Helios Autonomous Software Factory control plane, OpenAI gateway & GitHub webhooks
+    setupHeliosRoutes(app);
 }
