@@ -10,6 +10,7 @@ import React, {
 	useEffect,
 	useCallback,
 	useMemo,
+	useRef,
 } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -18,6 +19,7 @@ import {
 	useQueryClient,
 } from '@tanstack/react-query';
 import { apiClient, ApiError } from '@/lib/api-client';
+import { useClerkBridge } from '@/components/auth/ClerkAuthBridge';
 import { useSentryUser } from '@/hooks/useSentryUser';
 import { queryKeys } from '@/lib/query-keys';
 import type {
@@ -57,6 +59,7 @@ interface AuthContextType {
 		cloudflare: boolean;
 		email: boolean;
 	} | null;
+	clerkEnabled: boolean;
 	hasOAuth: boolean;
 	requiresEmailAuth: boolean;
 
@@ -177,6 +180,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const [error, setError] = useState<string | null>(null);
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
+	const clerkBridge = useClerkBridge();
+	const previousClerkUserIdRef = useRef<string | null>(null);
 
 	const setIntendedUrl = useCallback((url: string) => {
 		try {
@@ -206,6 +211,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const sessionQuery = useQuery({
 		queryKey: queryKeys.auth.session(),
 		queryFn: fetchAuthSession,
+		// Wait until Clerk finishes initial load when Clerk is active so `/api/auth/profile`
+		// runs with the Clerk Bearer token already registered.
+		enabled: !clerkBridge.enabled || clerkBridge.isLoaded,
 		staleTime: 5 * 60_000,
 		// Periodic cookie/session validation (replaces manual setInterval).
 		// Only poll while a session exists — matches prior setupTokenRefresh behavior.
@@ -228,23 +236,77 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		staleTime: 60 * 60_000,
 	});
 
+	// Synchronize TanStack caches whenever Clerk authentication state changes
+	useEffect(() => {
+		if (!clerkBridge.enabled || !clerkBridge.isLoaded) {
+			return;
+		}
+		const currentClerkUserId = clerkBridge.isSignedIn ? clerkBridge.userId : null;
+		const previousClerkUserId = previousClerkUserIdRef.current;
+
+		if (currentClerkUserId === previousClerkUserId) {
+			return;
+		}
+		previousClerkUserIdRef.current = currentClerkUserId;
+
+		if (currentClerkUserId) {
+			void queryClient.invalidateQueries({ queryKey: queryKeys.auth.session() });
+			void queryClient.invalidateQueries({ queryKey: queryKeys.helios.all });
+		} else if (previousClerkUserId !== null) {
+			void queryClient.cancelQueries({ queryKey: queryKeys.auth.session() });
+			queryClient.setQueryData(queryKeys.auth.session(), null);
+			queryClient.removeQueries({ queryKey: queryKeys.account.all });
+			queryClient.removeQueries({ queryKey: queryKeys.helios.all });
+		}
+	}, [
+		clerkBridge.enabled,
+		clerkBridge.isLoaded,
+		clerkBridge.isSignedIn,
+		clerkBridge.userId,
+		queryClient,
+	]);
+
 	const cachedSession = sessionQuery.data ?? null;
-	const user = cachedSession?.user ?? null;
+	// Prefer backend-verified D1 AuthUser when available; fall back to live Clerk user
+	// while `/api/auth/profile` resolves so UI immediately reflects Clerk login state.
+	const user = useMemo<AuthUser | null>(() => {
+		if (cachedSession?.user) {
+			return cachedSession.user;
+		}
+		if (clerkBridge.enabled && clerkBridge.isSignedIn && clerkBridge.user) {
+			return clerkBridge.user;
+		}
+		return null;
+	}, [cachedSession, clerkBridge.enabled, clerkBridge.isSignedIn, clerkBridge.user]);
 
 	// Derived here (not cached) so the fabricated expiry cannot churn identities.
 	const session = useMemo<AuthSession | null>(() => {
-		if (!cachedSession) {
-			return null;
+		if (cachedSession) {
+			return {
+				userId: cachedSession.user.id,
+				email: cachedSession.user.email,
+				sessionId: cachedSession.sessionId,
+				expiresAt: cachedSession.expiresAt
+					? new Date(cachedSession.expiresAt)
+					: new Date(Date.now() + ASSUMED_SESSION_TTL),
+			};
 		}
-		return {
-			userId: cachedSession.user.id,
-			email: cachedSession.user.email,
-			sessionId: cachedSession.sessionId,
-			expiresAt: cachedSession.expiresAt
-				? new Date(cachedSession.expiresAt)
-				: new Date(Date.now() + ASSUMED_SESSION_TTL),
-		};
-	}, [cachedSession]);
+		if (clerkBridge.enabled && clerkBridge.isSignedIn && clerkBridge.user) {
+			return {
+				userId: clerkBridge.user.id,
+				email: clerkBridge.user.email,
+				sessionId: clerkBridge.sessionId || `clerk:${clerkBridge.user.id}`,
+				expiresAt: new Date(Date.now() + ASSUMED_SESSION_TTL),
+			};
+		}
+		return null;
+	}, [
+		cachedSession,
+		clerkBridge.enabled,
+		clerkBridge.isSignedIn,
+		clerkBridge.sessionId,
+		clerkBridge.user,
+	]);
 
 	// Sync user context with Sentry for error tracking
 	useSentryUser(user);
@@ -273,6 +335,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		queryClient.setQueryData(queryKeys.auth.session(), null);
 		// Drop user-scoped caches so the next account cannot see prior data.
 		queryClient.removeQueries({ queryKey: queryKeys.account.all });
+		queryClient.removeQueries({ queryKey: queryKeys.helios.all });
 	}, [queryClient]);
 
 	const navigateAfterAuth = useCallback(() => {
@@ -358,6 +421,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const logoutMutation = useMutation({
 		mutationFn: async () => {
 			try {
+				if (clerkBridge.enabled && clerkBridge.isSignedIn) {
+					await clerkBridge.signOut();
+				}
+			} catch (err) {
+				console.error('Clerk signOut error:', err);
+			}
+			try {
 				await apiClient.logout();
 			} catch (err) {
 				console.error('Logout error:', err);
@@ -419,18 +489,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	// like AuthButton early-return a skeleton on `isLoading`, which would
 	// unmount the in-flight LoginModal and destroy typed credentials.
 	// `isPending` is first-resolution only, so background polls never flash UI.
-	const isLoading = sessionQuery.isPending || providersQuery.isPending;
+	const clerkPending = clerkBridge.enabled && !clerkBridge.isLoaded;
+	const isLoading =
+		clerkPending ||
+		clerkBridge.isBootstrapping ||
+		sessionQuery.isPending ||
+		providersQuery.isPending;
+
+	const clerkEnabled = Boolean(
+		clerkBridge.enabled || providers?.clerk?.enabled,
+	);
 
 	const value = useMemo<AuthContextType>(
 		() => ({
 			user,
-			// Cookie-based auth; no bearer token is ever exposed to the client.
+			// Cookie-based or Clerk-managed Bearer auth; no raw token stored on context.
 			token: null,
 			session,
 			isAuthenticated: !!user,
 			isLoading,
 			error,
 			authProviders: providers?.providers ?? null,
+			clerkEnabled,
 			hasOAuth: providers?.hasOAuth ?? false,
 			requiresEmailAuth: providers?.requiresEmailAuth ?? true,
 			login,
@@ -449,6 +529,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			isLoading,
 			error,
 			providers,
+			clerkEnabled,
 			login,
 			loginWithEmail,
 			register,

@@ -71,7 +71,10 @@ import {
 	SecurityError,
 	SecurityErrorType,
 } from '@/api-types';
+import { getClerkBearerToken, setClerkTokenGetter } from '@/lib/clerk-token';
 import { toast } from 'sonner';
+
+export { setClerkTokenGetter };
 
 /**
  * Global auth modal trigger for 401 interception
@@ -173,13 +176,20 @@ class ApiClient {
 	/**
 	 * Get authentication headers for API requests
 	 */
-	private async getAuthHeaders(): Promise<Record<string, string>> {
+	private async getAuthHeaders(clerkToken?: string | null): Promise<Record<string, string>> {
 		const headers: Record<string, string> = {};
+
+		// Attach Clerk Bearer JWT when available (immune to cookie-based CSRF)
+		const resolvedClerkToken =
+			clerkToken !== undefined ? clerkToken : await getClerkBearerToken();
+		if (resolvedClerkToken) {
+			headers['Authorization'] = `Bearer ${resolvedClerkToken}`;
+		}
 
 		// Add session token for anonymous users if not authenticated
 		// This will be handled automatically by cookies/credentials for authenticated users
 		const sessionToken = localStorage.getItem('anonymous_session_token');
-		if (sessionToken && !document.cookie.includes('session=')) {
+		if (sessionToken && !document.cookie.includes('session=') && !resolvedClerkToken) {
 			headers['X-Session-Token'] = sessionToken;
 		}
 
@@ -332,7 +342,14 @@ class ApiClient {
 	): Promise<{ response: Response; data: ApiResponse<T> | null }> {
 		this.ensureSessionToken();
 
-		if (!await this.ensureCsrfToken(options.method || 'GET')) {
+		const clerkToken = await getClerkBearerToken();
+		const hasExplicitAuthHeader = Boolean(
+			clerkToken ||
+				options.headers?.['Authorization'] ||
+				options.headers?.['authorization'],
+		);
+
+		if (!hasExplicitAuthHeader && !await this.ensureCsrfToken(options.method || 'GET')) {
 			throw new ApiError(
 				500,
 				'Internal Error',
@@ -342,7 +359,7 @@ class ApiClient {
 		}
 
 		const url = `${this.baseUrl}${endpoint}`;
-		const authHeaders = await this.getAuthHeaders();
+		const authHeaders = await this.getAuthHeaders(clerkToken);
 		const config: RequestInit = {
 			method: options.method || 'GET',
 			headers: {

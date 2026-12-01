@@ -276,6 +276,11 @@ export type ProfileResponseData = {
   sessionId: string;
 };
 
+export interface ClerkProviderConfig {
+  enabled: boolean;
+  publishableKey: string | null;
+}
+
 export interface AuthProvidersResponseData {
   providers: {
     google: boolean;
@@ -283,6 +288,7 @@ export interface AuthProvidersResponseData {
     cloudflare: boolean;
     email: boolean;
   };
+  clerk?: ClerkProviderConfig;
   hasOAuth: boolean;
   requiresEmailAuth: boolean;
   csrfToken?: string;

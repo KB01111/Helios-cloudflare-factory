@@ -9,6 +9,7 @@ import AppsPage from './routes/apps';
 import AppView from './routes/app';
 import DiscoverPage from './routes/discover';
 import HeliosFactoryPage from './routes/helios/index';
+import { ClerkSignInPage, ClerkSignUpPage } from './routes/auth/clerk-auth-pages';
 import { ProtectedRoute } from './routes/protected-route';
 
 const routes = [
@@ -63,6 +64,22 @@ const routes = [
 			{
 				path: 'helios/*',
 				Component: HeliosFactoryPage,
+			},
+			{
+				path: 'sign-in',
+				Component: ClerkSignInPage,
+			},
+			{
+				path: 'sign-in/*',
+				Component: ClerkSignInPage,
+			},
+			{
+				path: 'sign-up',
+				Component: ClerkSignUpPage,
+			},
+			{
+				path: 'sign-up/*',
+				Component: ClerkSignUpPage,
 			},
 		],
 	},

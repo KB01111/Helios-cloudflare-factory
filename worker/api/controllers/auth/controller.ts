@@ -37,6 +37,10 @@ import { CloudflareConnectOAuthProvider } from '../../../services/oauth/cloudfla
 import { CloudflareProvisioningService } from '../../../services/cloudflare/CloudflareProvisioningService';
 import { isCloudflareGatewayLimitsEnabled } from '../../../services/rate-limit';
 import { isEmailAuthEnabled } from '../../../utils/envs';
+import {
+	getClerkPublishableKey,
+	isClerkConfigured,
+} from '../../../services/auth/clerkAuth';
 /**
  * Authentication Controller
  */
@@ -829,6 +833,8 @@ export class AuthController extends BaseController {
         _context: RouteContext
     ): Promise<Response> {
         try {
+            const clerkEnabled = isClerkConfigured(env);
+            const clerkPublishableKey = clerkEnabled ? getClerkPublishableKey(env) : null;
             const providers = {
                 google: !!env.GOOGLE_CLIENT_ID && !!env.GOOGLE_CLIENT_SECRET,
                 github: !!env.GITHUB_CLIENT_ID && !!env.GITHUB_CLIENT_SECRET,
@@ -842,8 +848,12 @@ export class AuthController extends BaseController {
             
             const response = AuthController.createSuccessResponse({
                 providers,
+                clerk: {
+                    enabled: clerkEnabled,
+                    publishableKey: clerkPublishableKey
+                },
                 hasOAuth,
-                requiresEmailAuth: !hasOAuth,
+                requiresEmailAuth: !hasOAuth && !clerkEnabled,
                 csrfToken,
                 csrfExpiresIn: Math.floor(CsrfService.defaults.tokenTTL / 1000)
             });

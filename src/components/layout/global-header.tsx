@@ -13,11 +13,13 @@ import {
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { OrangeButton } from '@/components/shared/OrangeButton';
+import { ClerkAuthControls, useClerkBridge } from '@/components/auth/ClerkAuthBridge';
 import { useAuthModal } from '../auth/AuthModalProvider';
 import { useHeaderContent } from './header-context';
 
 export function GlobalHeader() {
 	const { user, isLoading: authLoading } = useAuth();
+	const clerkBridge = useClerkBridge();
 	const { showAuthModal } = useAuthModal();
 	const { isMobile } = useSidebar();
 	const { content } = useHeaderContent();
@@ -73,14 +75,19 @@ export function GlobalHeader() {
 
 					<div className="flex items-center justify-end gap-1.5 shrink-0">
 						{content?.trailing}
-						{!authLoading && !user && (
-							<OrangeButton
-								size="sm"
-								onClick={() => showAuthModal()}
-								icon={<SignInIcon className="size-4" />}
-							>
-								Sign In
-							</OrangeButton>
+						{clerkBridge.enabled ? (
+							<ClerkAuthControls />
+						) : (
+							!authLoading &&
+							!user && (
+								<OrangeButton
+									size="sm"
+									onClick={() => showAuthModal()}
+									icon={<SignInIcon className="size-4" />}
+								>
+									Sign In
+								</OrangeButton>
+							)
 						)}
 					</div>
 				</div>

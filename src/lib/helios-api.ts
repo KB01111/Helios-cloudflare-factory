@@ -45,6 +45,7 @@ import {
 	type WorkspacePermissionLevel,
 	type WorkspaceSpec,
 } from 'shared/helios';
+import { getClerkBearerToken } from '@/lib/clerk-token';
 
 export class HeliosApiError extends Error {
 	public readonly status: number;
@@ -173,10 +174,14 @@ async function heliosRequest<T>(
 	const headers: Record<string, string> = {
 		Accept: 'application/json',
 	};
+	const clerkToken = await getClerkBearerToken();
+	if (clerkToken) {
+		headers['Authorization'] = `Bearer ${clerkToken}`;
+	}
 	if (options?.body !== undefined) {
 		headers['Content-Type'] = 'application/json';
 	}
-	if (isMutatingMethod(method)) {
+	if (isMutatingMethod(method) && !clerkToken) {
 		const token = await ensureCsrfToken();
 		if (token) {
 			headers['X-CSRF-Token'] = token;

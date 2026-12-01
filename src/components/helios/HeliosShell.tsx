@@ -17,12 +17,20 @@ import {
 	RocketLaunchIcon,
 	ShieldCheckIcon,
 	SidebarSimpleIcon,
+	SignInIcon,
 	SunHorizonIcon,
 	UsersThreeIcon,
 	WarningOctagonIcon,
 } from '@phosphor-icons/react';
 import { cn } from '@cloudflare/kumo';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { useAuth } from '@/contexts/auth-context';
+import { useAuthModal } from '@/components/auth/AuthModalProvider';
+import { AuthButton } from '@/components/auth/auth-button';
+import {
+	ClerkAuthControls,
+	useClerkBridge,
+} from '@/components/auth/ClerkAuthBridge';
 import {
 	useFreeTierStatus,
 	useHeliosDemoMode,
@@ -90,6 +98,9 @@ export function HeliosShell({
 	const [collapsed, setCollapsed] = useState(false);
 	const [killModalOpen, setKillModalOpen] = useState(false);
 	const [killReason, setKillReason] = useState('');
+	const { isAuthenticated, isLoading: authLoading } = useAuth();
+	const clerkBridge = useClerkBridge();
+	const { showAuthModal } = useAuthModal();
 	const { demoMode, toggleDemoMode } = useHeliosDemoMode();
 	const freeTierQuery = useFreeTierStatus();
 	const toggleKillSwitch = useToggleKillSwitch();
@@ -281,8 +292,66 @@ export function HeliosShell({
 						</button>
 
 						<ThemeToggle align="end" className="size-7 rounded-lg" />
+
+						{/* Auth Controls (Clerk UserButton / SignIn / SignUp or VibeSDK fallback) */}
+						{clerkBridge.enabled ? (
+							<ClerkAuthControls compact />
+						) : isAuthenticated ? (
+							<AuthButton />
+						) : !authLoading ? (
+							<button
+								type="button"
+								onClick={() => showAuthModal('to access Helios Control Plane')}
+								className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-orange-500 px-2.5 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-orange-600"
+							>
+								<SignInIcon className="size-3.5" />
+								<span>Sign In</span>
+							</button>
+						) : null}
 					</div>
 				</header>
+
+				{/* Unauthenticated Sign-In CTA Gate (non-blocking when Demo Preview is active) */}
+				{!authLoading && !isAuthenticated && !demoMode ? (
+					<div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-500/35 bg-orange-500/10 px-4 py-2 text-xs text-kumo-strong">
+						<div className="flex items-center gap-2 font-medium">
+							<ShieldCheckIcon className="size-4 shrink-0 text-orange-500" weight="fill" />
+							<span>
+								Sign in to unlock your tenant-isolated Helios Control Plane (<code className="font-mono text-[11px]">/api/helios/*</code>) — or explore with Demo Preview.
+							</span>
+						</div>
+						<div className="flex items-center gap-2">
+							{clerkBridge.enabled ? (
+								<>
+									<ClerkAuthControls compact />
+									<Link
+										to="/sign-in"
+										className="rounded-lg border border-kumo-line bg-kumo-base px-2.5 py-1 text-[11px] font-medium text-kumo-subtle hover:bg-kumo-elevated hover:text-kumo-strong"
+									>
+										Full Sign-In Page
+									</Link>
+								</>
+							) : (
+								<HeliosButton
+									size="xs"
+									variant="primary"
+									onClick={() => showAuthModal('to unlock Helios Control Plane')}
+									icon={<SignInIcon className="size-3.5" />}
+								>
+									Sign In
+								</HeliosButton>
+							)}
+							<HeliosButton
+								size="xs"
+								variant="secondary"
+								onClick={toggleDemoMode}
+								icon={<FlaskIcon className="size-3.5" />}
+							>
+								Demo Preview
+							</HeliosButton>
+						</div>
+					</div>
+				) : null}
 
 				{/* Explicit Demo Mode Warning Banner */}
 				{demoMode ? (

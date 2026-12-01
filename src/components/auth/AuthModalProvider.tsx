@@ -5,6 +5,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { LoginModal } from './login-modal';
+import { useClerkBridge } from './ClerkAuthBridge';
 import { useAuth } from '../../contexts/auth-context';
 import { setGlobalAuthModalTrigger } from '../../lib/api-client';
 
@@ -34,13 +35,18 @@ export function AuthModalProvider({ children }: AuthModalProviderProps) {
   const [pendingAction, setPendingAction] = useState<(() => void) | undefined>();
   const [intendedUrl, setIntendedUrlState] = useState<string | undefined>();
   const { login, loginWithEmail, register, error, clearError, isAuthenticated } = useAuth();
+  const clerkBridge = useClerkBridge();
 
   const showAuthModal = useCallback((context?: string, onSuccess?: () => void, intendedUrl?: string) => {
     setModalContext(context);
     setPendingAction(onSuccess ? () => onSuccess : undefined);
     setIntendedUrlState(intendedUrl);
+    if (clerkBridge.enabled && clerkBridge.isLoaded) {
+      clerkBridge.openSignIn();
+      return;
+    }
     setIsAuthModalOpen(true);
-  }, []);
+  }, [clerkBridge]);
 
   const hideAuthModal = useCallback(() => {
     setIsAuthModalOpen(false);
