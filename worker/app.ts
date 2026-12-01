@@ -47,6 +47,11 @@ export function createApp(env: Env): Hono<AppEnv> {
         if (upgradeHeader?.toLowerCase() === 'websocket') {
             return next();
         }
+
+        // Skip cookie-based CSRF for HMAC-verified webhooks (e.g., /webhooks/github)
+        if (new URL(c.req.url).pathname.startsWith('/webhooks/')) {
+            return next();
+        }
         
         try {
             // Handle GET requests - establish CSRF token if needed

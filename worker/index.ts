@@ -36,6 +36,14 @@ export { AppAIProxy } from './services/ai-proxy/AppAIProxy';
 // Bound as THINK_DO in wrangler.
 export { ThinkAgent } from './agents/think/ThinkAgent';
 
+// Helios Zero-Cost Software Factory Durable Objects (SQLite-backed) & Workflows
+// Bound as HELIOS_QUOTA_COORDINATOR, HELIOS_ORCHESTRATOR, HELIOS_PI_AGENT, and
+// HELIOS_TASK_WORKFLOW in wrangler.free.jsonc.
+export { HeliosQuotaCoordinatorDO } from './helios/intelligence/quota-do';
+export { HeliosOrchestratorDO } from './helios/orchestration/orchestrator-do';
+export { HeliosPiAgentDO } from './helios/harnesses/pi-durable';
+export { HeliosTaskWorkflow } from './helios/orchestration/sdlc-workflow';
+
 // export const CodeGeneratorAgent = Sentry.instrumentDurableObjectWithSentry(sentryOptions, CodeGeneratorAgent);
 // export const DORateLimitStore = Sentry.instrumentDurableObjectWithSentry(sentryOptions, BaseDORateLimitStore);
 export const DORateLimitStore = BaseDORateLimitStore;
