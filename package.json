@@ -21,7 +21,7 @@
 		"preview": "npm run build && vite preview",
 		"preflight": "bun run infrastructure/cloudflare/preflight.ts",
 		"deploy": "bun --env-file .prod.vars scripts/deploy.ts",
-		"deploy:free": "bun run preflight && bun run build && wrangler deploy -c wrangler.free.jsonc",
+		"deploy:free": "bun run preflight && WRANGLER_CONFIG_PATH=wrangler.free.jsonc bun run build && wrangler deploy",
 		"cli": "tsx --tsconfig tsconfig.app.json cli/index.ts",
 		"tui": "tsx --tsconfig tsconfig.app.json cli/tui.tsx",
 		"cf-typegen": "wrangler types --include-runtime false",

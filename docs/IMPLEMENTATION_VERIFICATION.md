@@ -98,7 +98,7 @@ Per engineering integrity policy, criteria verified by automated deterministic s
 | **AC-7**: Security controls (path traversal, command validation, SSRF, untrusted input framing, secret redaction, scoped `HELIOS_SANDBOX_TOKEN`, tenant isolation, EEA Gemini & confidential repo governance, deny-by-default MCP allowlists, raw-body HMAC-SHA256 GitHub webhooks w/ replay dedupe) | **VERIFIED** | `security.test.ts` (`21/21`), `mcp.test.ts` (`8/8`), `github.test.ts` (`8/8`), `e2e-factory.test.ts` (`8/8`). |
 | **AC-8**: Honest 4-tier preview isolation (`sandbox="allow-scripts"`, no false backend preview claims) & deployment compatibility analyzer (including Swift/iOS -> XcodeGen/Tuist + macOS CI and SSR Node -> `source_export_blocked`) | **VERIFIED** | `execution-preview.test.ts` (`14/14`), `deployments.test.ts` (`8/8`). |
 | **AC-9**: Full 13-view Helios Frontend UI renders real `/api/helios/*` data (with opt-in badged Demo Preview Mode OFF by default), interactive React Flow DAG, Monaco IDE, Free-Tier Control Center (Live vs Estimate separation + Global Kill Switch), and CSRF-compliant API client | **VERIFIED (Static/Build/Contract)** | `bun run typecheck`, `bun run lint`, `bun run build` (`10,026` client modules) pass; 42/42 routes & CSRF/payload contracts audited and aligned (`7df5eb9`). Live interactive browser walkthrough against running dev server with authenticated session is **BLOCKED PENDING LIVE AUTH/ENV**. |
-| **AC-10**: Live deployment to Cloudflare Workers Free (`*.workers.dev`) with real D1 migrations (`0009_helios_core.sql`), live Groq / OpenRouter `:free` / Workers AI inference, live Modal Starter `$0` Spend Limit sandbox execution, and live GitHub App PR + webhook delivery | **BLOCKED (Pending Live Credentials & Accounts)** | Not executed in this autonomous offline build environment — requires operator Cloudflare account (`wrangler login`), `GROQ_API_KEY` / `OPENROUTER_API_KEY`, Modal account with Dashboard Spend Limit `$0` verified + deployed `sandbox_gateway.py`, and GitHub App installation + webhook secret. See [docs/PROVIDER_ONBOARDING.md](./PROVIDER_ONBOARDING.md) and [docs/DEPLOYMENT.md](./DEPLOYMENT.md). Note: before first Workers Free deploy, verify `wrangler deploy -c wrangler.free.jsonc --dry-run` compressed bundle size regarding upstream `esbuild.wasm`. |
+| **AC-10**: Live deployment to Cloudflare Workers Free (`*.workers.dev`) with real D1 migrations (`0009_helios_core.sql`), live Groq / OpenRouter `:free` / Workers AI inference, live Modal Starter `$0` Spend Limit sandbox execution, and live GitHub App PR + webhook delivery | **PARTIALLY VERIFIED** — live `FREE_ONLY` Workers Free deploy + remote D1 migrations + Clerk auth verified (see §6); provider inference / Modal / GitHub App remain **BLOCKED (Pending Live Credentials & Accounts)** | Original offline-build note (superseded by §6 for the Cloudflare deploy portion) — requires operator Cloudflare account (`wrangler login`), `GROQ_API_KEY` / `OPENROUTER_API_KEY`, Modal account with Dashboard Spend Limit `$0` verified + deployed `sandbox_gateway.py`, and GitHub App installation + webhook secret. See [docs/PROVIDER_ONBOARDING.md](./PROVIDER_ONBOARDING.md) and [docs/DEPLOYMENT.md](./DEPLOYMENT.md). Note: before first Workers Free deploy, verify `wrangler deploy -c wrangler.free.jsonc --dry-run` compressed bundle size regarding upstream `esbuild.wasm`. |
 
 ---
 
@@ -128,3 +128,29 @@ Per engineering integrity policy, criteria verified by automated deterministic s
   - [src/lib/helios-api.ts](../src/lib/helios-api.ts), [src/lib/helios-demo-data.ts](../src/lib/helios-demo-data.ts), [src/hooks/use-helios.ts](../src/hooks/use-helios.ts), [src/lib/query-keys.ts](../src/lib/query-keys.ts)
   - [src/components/helios/HeliosPrimitives.tsx](../src/components/helios/HeliosPrimitives.tsx), [src/components/helios/HeliosShell.tsx](../src/components/helios/HeliosShell.tsx)
   - `src/routes/helios/{index,MissionControlView,HeliosWorkspaceView,AgentFactoryView,TeamsView,TaskGraphView,IntelligenceRouterView,ComputeManagerView,FreeTierControlCenterView,QualityCenterView,GitHubView,DeploymentsView,IntegrationsView,HeliosSettingsView}.tsx`
+
+
+---
+
+## 6. Clerk Authentication & Live `FREE_ONLY` Deployment (2026-12-01)
+
+- **Clerk auth** merged onto `master` via `febb0c5` (`swarm-clerk-auth-aceead2d`, `@clerk/react` + `@clerk/backend` JWT verification in the Worker; `worker/helios/__tests__/clerk-auth.test.ts`).
+- **Live URL (Workers Free, `*.workers.dev`)**: <https://helios-free.kevinjbridgelal.workers.dev>
+  - Helios: <https://helios-free.kevinjbridgelal.workers.dev/helios>
+  - Sign in: <https://helios-free.kevinjbridgelal.workers.dev/sign-in>
+- **Account / resources**: Cloudflare account `6ce14db19e722769ce97f9a987066f4b`; Worker `helios-free` (version `93d8f152-2862-45c5-8eec-e525f666ce01`); free D1 `helios-db` (`134bac69-437c-4d71-b142-e95970b4dc9e`) with all 10 migrations (`0000`–`0009_helios_core.sql`) applied `--remote`.
+- **Build/deploy**: `WRANGLER_CONFIG_PATH=wrangler.free.jsonc bun run build` (`vite.config.ts` honors `WRANGLER_CONFIG_PATH`, defaulting to `./wrangler.jsonc`), then `bunx wrangler deploy` (uses the generated `dist/helios_free/wrangler.json` via `.wrangler/deploy/config.json`). The generated deploy config has **zero** `worker_loaders`, `containers`, `artifacts`, `dispatch_namespaces`, `r2_buckets`, `kv_namespaces`, `tail_consumers`, or `Sandbox` bindings. Workers Free accepted the upload (no `esbuild.wasm` size rejection). Bindings: 8 SQLite DOs, 1 Workflow, D1, Workers AI, Assets, version metadata.
+- **Secrets** (Worker secrets, never committed): `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `JWT_SECRET`, `SECRETS_ENCRYPTION_KEY`, `HELIOS_SANDBOX_TOKEN_SECRET`. Non-secret `CLERK_PUBLISHABLE_KEY` var was removed from `wrangler.free.jsonc` so the secret binding is not shadowed.
+- **Live HTTP smoke tests** (browser `User-Agent`):
+
+| Request | Result |
+|---|---|
+| `GET /` | `200 text/html` |
+| `GET /helios` | `200 text/html` |
+| `GET /sign-in` | `200 text/html` |
+| `GET /api/health` | `200` `{"status":"ok"}` |
+| `GET /api/auth/providers` | `200` JSON, `clerk.enabled === true`, publishable key present, no `sk_` secret in response or client bundle |
+| `GET /api/helios/tasks` (no session) | `401` (owner/auth enforced) |
+
+- **Local checks after merge**: `bun run preflight` PASS (26 checks, 0 errors, 2 advisory SDK warnings); `bun run typecheck` PASS; `bun run lint` PASS (0 errors, 2 pre-existing warnings); `bunx vitest run worker/helios/__tests__/` PASS (**12/12 files, 146/146 tests**).
+- **Not verified**: interactive Clerk sign-in with a real user session (requires a human browser login); provider inference, Modal, and GitHub App remain pending credentials.
