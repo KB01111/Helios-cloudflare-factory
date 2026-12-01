@@ -671,6 +671,11 @@ export class SpaceDO extends DurableObject<Env> {
   //     `App` that adds `__vibeInspectListTables` / `__vibeInspectRead`
   //     / `__vibeWipe`. The subclass shares the same `ctx.storage`.
 
+  private hasDynamicWorkerSupport(): boolean {
+    const facets = (this.ctx as unknown as { facets?: { get?: unknown } }).facets
+    return Boolean(this.env.LOADER && facets && typeof facets.get === "function")
+  }
+
   async servePreview(branch: string, request: Request): Promise<Response> {
     await this.ensureInit()
 
@@ -686,6 +691,22 @@ export class SpaceDO extends DurableObject<Env> {
       const { manifest, storage } = await this.getCachedAssets(dep)
       const assetResponse = await handleAssetRequest(request, manifest, storage, dep.assetConfig)
       if (assetResponse) return assetResponse
+    }
+
+    if (!this.hasDynamicWorkerSupport()) {
+      return new Response(
+        JSON.stringify({
+          error: "Dynamic Workers preview is unavailable in FREE_ONLY mode",
+          code: "DYNAMIC_WORKERS_UNAVAILABLE",
+          message:
+            "SpaceDO SQLite workspace and git history are active, but Cloudflare Dynamic Workers (LOADER / DO Facets) require Workers Paid. Use Helios Tiered Previews instead.",
+          branch,
+        }),
+        {
+          status: 501,
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+        },
+      )
     }
 
     let appClass: DurableObjectClass
@@ -750,6 +771,9 @@ export class SpaceDO extends DurableObject<Env> {
   // host-side loader configuration changes invalidate the worker. Successful
   // deploys restart the supervisor so an active Facet cannot retain old code.
   private loadAppClass(dep: DeploymentRow): DurableObjectClass {
+    if (!this.env.LOADER) {
+      throw new Error("Dynamic Workers LOADER binding is not configured (disabled in FREE_ONLY mode)")
+    }
     const spaceName = this.ctx.id.name ?? "space"
     const workerId = `${spaceName}-${dep.branch}-${dep.commitHash}-${WORKER_LOADER_CONFIG_VERSION}`
     const wrappedModules: Record<string, string | Record<string, unknown>> = {
@@ -776,9 +800,11 @@ export class SpaceDO extends DurableObject<Env> {
    * the dynamic worker, wrapping the App class) on first call. Used by
    * the DB-viewer inspector RPCs.
    *
-   * Returns `null` if there is no deployment yet for the branch.
+   * Returns `null` if there is no deployment yet for the branch or if
+   * Dynamic Workers (`LOADER` / `ctx.facets`) are unavailable in FREE_ONLY mode.
    */
   private getAppFacet(branch: string): Fetcher | null {
+    if (!this.hasDynamicWorkerSupport()) return null
     const dep = this.readDeployment(branch)
     if (!dep) return null
     const cls = this.loadAppClass(dep)

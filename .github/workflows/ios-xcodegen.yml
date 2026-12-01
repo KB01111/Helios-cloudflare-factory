@@ -1,0 +1,142 @@
+name: iOS XcodeGen / Tuist CI (On-Demand macOS)
+
+# Helios iOS / Swift Build Pipeline
+#
+# COST & QUOTA WARNING (GitHub Actions Free Plan):
+#   - Public repos: FREE & UNLIMITED standard `macos-15` runners.
+#   - Private repos: 2,000 included min/mo with a 10x macOS multiplier = ONLY 200
+#     wall-clock macOS minutes/month!
+#   - NEVER switch `runs-on` to a larger runner (larger runners are ALWAYS billed,
+#     even on public repositories).
+#
+# Because of the 10x private macOS multiplier, this workflow is STRICTLY gated to:
+#   1. Manual `workflow_dispatch`, OR
+#   2. Pull requests that specifically touch `ios/**`, `project.yml`, or `Project.swift`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ios_dir:
+        description: "Relative path to the iOS project directory"
+        required: false
+        default: "ios"
+        type: string
+      scheme:
+        description: "Xcode scheme to build/test"
+        required: false
+        default: "App"
+        type: string
+      run_tests:
+        description: "Run XCTest suite on iOS Simulator"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+  pull_request:
+    paths:
+      - "ios/**"
+      - "**/project.yml"
+      - "**/Project.swift"
+      - ".github/workflows/ios-xcodegen.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-xcodegen-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-build:
+    # Standard macOS runner ONLY (never use paid larger runners)
+    runs-on: macos-15
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect iOS project configuration
+        id: detect
+        env:
+          IOS_DIR: ${{ inputs.ios_dir || 'ios' }}
+        run: |
+          if [ ! -d "$IOS_DIR" ]; then
+            echo "has_ios=false" >> "$GITHUB_OUTPUT"
+            echo "No iOS directory found at '$IOS_DIR'; skipping macOS build to save minutes."
+            exit 0
+          fi
+          echo "has_ios=true" >> "$GITHUB_OUTPUT"
+          echo "ios_dir=$IOS_DIR" >> "$GITHUB_OUTPUT"
+          if [ -f "$IOS_DIR/project.yml" ]; then
+            echo "generator=xcodegen" >> "$GITHUB_OUTPUT"
+          elif [ -f "$IOS_DIR/Project.swift" ]; then
+            echo "generator=tuist" >> "$GITHUB_OUTPUT"
+          elif ls "$IOS_DIR"/*.xcodeproj >/dev/null 2>&1; then
+            echo "generator=xcodeproj" >> "$GITHUB_OUTPUT"
+          else
+            echo "generator=spm" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Cache SwiftPM & Homebrew tools
+        if: steps.detect.outputs.has_ios == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ${{ steps.detect.outputs.ios_dir }}/.build
+          key: ${{ runner.os }}-spm-${{ hashFiles('**/Package.resolved', '**/project.yml', '**/Project.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
+
+      - name: Generate Xcode project via XcodeGen
+        if: steps.detect.outputs.has_ios == 'true' && steps.detect.outputs.generator == 'xcodegen'
+        working-directory: ${{ steps.detect.outputs.ios_dir }}
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Generate Xcode project via Tuist
+        if: steps.detect.outputs.has_ios == 'true' && steps.detect.outputs.generator == 'tuist'
+        working-directory: ${{ steps.detect.outputs.ios_dir }}
+        run: |
+          if ! command -v tuist >/dev/null 2>&1; then
+            brew tap tuist/tuist
+            brew install --formula tuist
+          fi
+          tuist generate --no-open
+
+      - name: Build Swift Package (SPM fallback)
+        if: steps.detect.outputs.has_ios == 'true' && steps.detect.outputs.generator == 'spm'
+        working-directory: ${{ steps.detect.outputs.ios_dir }}
+        run: swift build
+
+      - name: Build for iOS Simulator (unsigned, zero Apple Developer account required)
+        if: steps.detect.outputs.has_ios == 'true' && steps.detect.outputs.generator != 'spm'
+        working-directory: ${{ steps.detect.outputs.ios_dir }}
+        env:
+          SCHEME: ${{ inputs.scheme || 'App' }}
+        run: |
+          xcodebuild \
+            -scheme "$SCHEME" \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Run iOS Simulator Tests (optional)
+        if: steps.detect.outputs.has_ios == 'true' && steps.detect.outputs.generator != 'spm' && inputs.run_tests == 'true'
+        working-directory: ${{ steps.detect.outputs.ios_dir }}
+        env:
+          SCHEME: ${{ inputs.scheme || 'App' }}
+        run: |
+          xcodebuild \
+            -scheme "$SCHEME" \
+            -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO \
+            test

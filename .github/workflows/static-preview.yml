@@ -1,0 +1,104 @@
+name: Tier 3 Static Preview
+
+# Helios Tier 3 Preview Pipeline ($0 recurring on GitHub Actions + GitHub Pages)
+# Builds the static frontend bundle as a downloadable CI preview artifact on PRs,
+# and optionally deploys to GitHub Pages on manual workflow dispatch or `preview/*` branches.
+# Uses standard `ubuntu-latest` runner only (never paid larger runners).
+
+on:
+  workflow_dispatch:
+    inputs:
+      deploy_pages:
+        description: "Publish built static preview to GitHub Pages"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+      preview_base_path:
+        description: "Optional Vite base path (e.g. /repo-name/)"
+        required: false
+        default: "/"
+        type: string
+  pull_request:
+    paths:
+      - "src/**"
+      - "public/**"
+      - "index.html"
+      - "vite.config.ts"
+      - ".github/workflows/static-preview.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: static-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CI: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Cache Bun install cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build static preview bundle
+        run: bun run build
+
+      - name: Verify static output directory
+        run: |
+          if [ ! -d "dist/client" ]; then
+            echo "Expected dist/client output directory not found"
+            exit 1
+          fi
+          ls -lh dist/client
+
+      - name: Upload Tier 3 Preview Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helios-static-preview-${{ github.run_number }}
+          path: dist/client
+          retention-days: 7
+
+      - name: Upload GitHub Pages Artifact (on manual Pages dispatch)
+        if: github.event_name == 'workflow_dispatch' && inputs.deploy_pages == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/client
+
+  deploy-pages:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_pages == 'true'
+    needs: build-preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy Tier 3 Static Preview to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,112 @@
+# ==============================================================================
+# Helios FREE_ONLY Local & Cloud Environment Variables Template
+# ==============================================================================
+# Copy this file to `.dev.vars` for local development (`bun run dev`).
+# NEVER commit `.dev.vars`, `.dev.vars.*`, or `.prod.vars` to git!
+# For production on Cloudflare Workers Free (`wrangler.free.jsonc`), upload
+# sensitive keys via: `npx wrangler secret put <KEY> --config wrangler.free.jsonc`
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Zero-Cost Policy Invariants (MANDATORY — enforced by preflight & runtime)
+# ------------------------------------------------------------------------------
+FREE_ONLY="true"
+DEPLOYMENT_PROFILE="free_only"
+ALLOW_PAID_MODELS="false"
+ALLOW_PAID_FALLBACK="false"
+ALLOW_AUTOMATIC_UPGRADES="false"
+MAX_OUT_OF_POCKET_SPEND_USD="0"
+ENABLE_ARTIFACTS="false"
+
+# Local development environment ("dev" locally; omit or set "prod" in cloud)
+ENVIRONMENT="dev"
+
+# Leave empty in FREE_ONLY to serve on localhost (dev) or *.workers.dev (cloud)
+CUSTOM_DOMAIN=""
+
+# ------------------------------------------------------------------------------
+# 2. Core Platform Security Secrets (Required)
+# ------------------------------------------------------------------------------
+# Generate with: openssl rand -hex 32
+JWT_SECRET="replace-with-64-char-random-hex-secret"
+# Optional encryption key for Cloudflare OAuth token storage (32-byte base64/hex)
+CF_OAUTH_ENCRYPTION_KEY=""
+
+# ------------------------------------------------------------------------------
+# 3. Free-Tier Inference Providers (Permanent $0 Recurring — No Card Required)
+# ------------------------------------------------------------------------------
+# Groq Free Plan (30 RPM / 1,000 RPD / 8,000 TPM / 200,000 TPD per model)
+# Create key at: https://console.groq.com/keys (keep on Free plan, no card)
+GROQ_API_KEY=""
+
+# OpenRouter `:free` Models Only (20 RPM / 50 RPD at $0 balance)
+# Create key at: https://openrouter.ai/keys (KEEP $0.00 CREDIT BALANCE!)
+OPENROUTER_API_KEY=""
+OPENROUTER_DEFAULT_MODEL="qwen/qwen3-coder:free"
+
+# Cloudflare AI Gateway (Core features FREE — MUST keep Unified Billing OFF)
+CLOUDFLARE_ACCOUNT_ID=""
+CLOUDFLARE_AI_GATEWAY="helios-free-gateway"
+CLOUDFLARE_AI_GATEWAY_TOKEN=""
+AI_GATEWAY_BYOK_ONLY="true"
+AI_GATEWAY_UNIFIED_BILLING="false"
+
+# ------------------------------------------------------------------------------
+# 4. Gated Optional Providers (OFF by default — read terms before enabling!)
+# ------------------------------------------------------------------------------
+# Google Gemini Free API:
+# WARNING: Prohibited by Gemini API Terms for apps made available to users in
+# EEA, Switzerland, or the UK. Free inputs may be used by Google for training.
+GEMINI_FREE_ENABLED="false"
+GOOGLE_AI_STUDIO_API_KEY=""
+
+# NVIDIA NIM (build.nvidia.com):
+# WARNING: Strictly prototyping/evaluation ONLY under NVIDIA Trial Terms.
+# Prohibited for production or commercial workloads.
+ALLOW_PROTOTYPING_PROVIDERS="false"
+NVIDIA_API_KEY=""
+
+# Optional self-hosted / local OpenAI-compatible endpoint (e.g. Ollama)
+OLLAMA_BASE_URL=""
+OLLAMA_API_KEY=""
+
+# ------------------------------------------------------------------------------
+# 5. Ephemeral Linux Sandbox Gateway — Modal Starter ($30/mo Recurring Credit)
+# ------------------------------------------------------------------------------
+# Deploy `infrastructure/modal/sandbox_gateway.py` first.
+# MANDATORY ZERO-SPEND CHECKLIST before setting MODAL_VERIFIED_ZERO_SPEND="true":
+#   1. Modal Dashboard -> Usage & Billing -> Workspace Spend Limit = $0
+#   2. Modal Dashboard -> Usage & Billing -> Workspace Budget <= $28
+#   3. Never invoke Modal token-based Model APIs (they bypass the $30 credit)
+MODAL_VERIFIED_ZERO_SPEND="false"
+MODAL_WORKSPACE_BUDGET_USD="28"
+MODAL_SANDBOX_GATEWAY_URL=""
+# Shared Bearer token matching `helios-gateway-secret` in Modal Secrets
+HELIOS_MODAL_GATEWAY_SECRET=""
+
+# ------------------------------------------------------------------------------
+# 6. GitHub App & OAuth Integration (Authoritative Source History & CI Previews)
+# ------------------------------------------------------------------------------
+# GitHub App (least-privilege: contents:write, pull_requests:write, checks:write)
+GITHUB_APP_ID=""
+# PKCS#8 PEM private key (convert PKCS#1 via `openssl pkcs8 -topk8 -nocrypt`)
+GITHUB_APP_PRIVATE_KEY=""
+# HMAC-SHA256 secret for `/webhooks/github` verification
+GITHUB_WEBHOOK_SECRET=""
+
+# GitHub OAuth (optional user login / repo export)
+GITHUB_CLIENT_ID=""
+GITHUB_CLIENT_SECRET=""
+GITHUB_EXPORTER_CLIENT_ID=""
+GITHUB_EXPORTER_CLIENT_SECRET=""
+
+# Google OAuth (optional user login)
+GOOGLE_CLIENT_ID=""
+GOOGLE_CLIENT_SECRET=""
+
+# ------------------------------------------------------------------------------
+# 7. Optional User-Account Cloudflare Deploy (Tier 4 Preview/Deploy)
+# ------------------------------------------------------------------------------
+CLOUDFLARE_OAUTH_CLIENT_ID=""
+CLOUDFLARE_OAUTH_CLIENT_SECRET=""
+ENABLE_USER_ACCOUNT_DEPLOY="true"

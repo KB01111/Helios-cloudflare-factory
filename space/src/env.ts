@@ -19,10 +19,9 @@ export interface Env {
    */
   CodeGenObject?: DurableObjectNamespace
 
-  // Worker loader for deploy engine (Dynamic Workers). Typed by
-  // @cloudflare/workers-types — supports `env` field for injected
-  // bindings and `getDurableObjectClass(name)` on the returned stub.
-  LOADER: WorkerLoader
+  // Worker loader for deploy engine (Dynamic Workers). Optional because
+  // `worker_loaders` is Paid-only and omitted in Helios FREE_ONLY mode.
+  LOADER?: WorkerLoader
 
   /** Cloudflare Artifacts binding, required only for Artifacts-backed spaces. */
   ARTIFACTS?: Artifacts
