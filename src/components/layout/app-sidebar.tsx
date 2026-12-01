@@ -7,6 +7,7 @@ import {
 	LockKeyIcon,
 	MagnifyingGlassIcon,
 	PlusIcon,
+	SunHorizonIcon,
 	UsersThreeIcon,
 } from '@phosphor-icons/react';
 import { isValid } from 'date-fns';
@@ -329,6 +330,24 @@ export function AppSidebar() {
 							)}
 							icon={<CompassIcon className="size-4" />}
 						/>
+						<Button
+							shape="square"
+							size="base"
+							variant="ghost"
+							id="helios-factory-link"
+							aria-label="Helios Factory"
+							title="Helios Factory"
+							aria-current={
+								pathname.startsWith('/helios') ? 'page' : undefined
+							}
+							onClick={() => navigate('/helios/mission-control')}
+							className={cn(
+								'text-kumo-subtle hover:text-kumo-default',
+								pathname.startsWith('/helios') &&
+									'bg-(--sidebar-active-bg) text-kumo-default',
+							)}
+							icon={<SunHorizonIcon className="size-4" weight="duotone" />}
+						/>
 					</div>
 				) : (
 					<div className="flex flex-col gap-1.5">
@@ -364,6 +383,21 @@ export function AppSidebar() {
 								onClick={() => navigate('/discover')}
 							>
 								Discover
+							</Sidebar.MenuButton>
+
+							<Sidebar.MenuButton
+								active={pathname.startsWith('/helios')}
+								icon={
+									<SunHorizonIcon
+										weight="duotone"
+										className="size-4 -mr-1 text-orange-500"
+									/>
+								}
+								id="helios-factory-link"
+								tooltip="Helios Factory"
+								onClick={() => navigate('/helios/mission-control')}
+							>
+								Helios Factory
 							</Sidebar.MenuButton>
 						</Sidebar.Menu>
 

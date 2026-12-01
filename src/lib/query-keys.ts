@@ -99,4 +99,102 @@ export const queryKeys = {
 				] as const,
 		},
 	},
+	/** Helios Autonomous Zero-Cost Software Factory server state. */
+	helios: {
+		all: ['helios'] as const,
+		overview: (userId?: string | null) =>
+			[...queryKeys.helios.all, 'overview', userId ?? 'anonymous'] as const,
+		projectsAll: () => [...queryKeys.helios.all, 'projects'] as const,
+		projects: (userId?: string | null) =>
+			[...queryKeys.helios.projectsAll(), userId ?? 'anonymous'] as const,
+		project: (projectId: string, userId?: string | null) =>
+			[
+				...queryKeys.helios.projectsAll(),
+				'detail',
+				projectId,
+				userId ?? 'anonymous',
+			] as const,
+		tasksAll: () => [...queryKeys.helios.all, 'tasks'] as const,
+		tasks: (userId?: string | null) =>
+			[...queryKeys.helios.tasksAll(), 'list', userId ?? 'anonymous'] as const,
+		projectTasks: (projectId: string, userId?: string | null) =>
+			[
+				...queryKeys.helios.tasksAll(),
+				'project',
+				projectId,
+				userId ?? 'anonymous',
+			] as const,
+		task: (taskId: string, userId?: string | null) =>
+			[
+				...queryKeys.helios.tasksAll(),
+				'detail',
+				taskId,
+				userId ?? 'anonymous',
+			] as const,
+		agentsAll: () => [...queryKeys.helios.all, 'agents'] as const,
+		agents: (userId?: string | null) =>
+			[...queryKeys.helios.agentsAll(), userId ?? 'anonymous'] as const,
+		teamsAll: () => [...queryKeys.helios.all, 'teams'] as const,
+		teams: (userId?: string | null) =>
+			[...queryKeys.helios.teamsAll(), userId ?? 'anonymous'] as const,
+		intelligenceAll: () =>
+			[...queryKeys.helios.all, 'intelligence'] as const,
+		intelligenceStatus: (userId?: string | null) =>
+			[
+				...queryKeys.helios.intelligenceAll(),
+				'status',
+				userId ?? 'anonymous',
+			] as const,
+		freeTierAll: () => [...queryKeys.helios.all, 'free-tier'] as const,
+		freeTierStatus: (userId?: string | null) =>
+			[
+				...queryKeys.helios.freeTierAll(),
+				'status',
+				userId ?? 'anonymous',
+			] as const,
+		computeAll: () => [...queryKeys.helios.all, 'compute'] as const,
+		computeStatus: (userId?: string | null) =>
+			[
+				...queryKeys.helios.computeAll(),
+				'status',
+				userId ?? 'anonymous',
+			] as const,
+		qualityAll: () => [...queryKeys.helios.all, 'quality'] as const,
+		qualitySummary: (userId?: string | null) =>
+			[
+				...queryKeys.helios.qualityAll(),
+				'summary',
+				userId ?? 'anonymous',
+			] as const,
+		githubAll: () => [...queryKeys.helios.all, 'github'] as const,
+		githubStatus: (userId?: string | null) =>
+			[
+				...queryKeys.helios.githubAll(),
+				'status',
+				userId ?? 'anonymous',
+			] as const,
+		deploymentsAll: () =>
+			[...queryKeys.helios.all, 'deployments'] as const,
+		deployments: (userId?: string | null) =>
+			[
+				...queryKeys.helios.deploymentsAll(),
+				userId ?? 'anonymous',
+			] as const,
+		previewsAll: () => [...queryKeys.helios.all, 'previews'] as const,
+		previews: (userId?: string | null) =>
+			[...queryKeys.helios.previewsAll(), userId ?? 'anonymous'] as const,
+		mcpAll: () => [...queryKeys.helios.all, 'mcp'] as const,
+		mcpServers: (userId?: string | null) =>
+			[...queryKeys.helios.mcpAll(), 'servers', userId ?? 'anonymous'] as const,
+		settingsAll: () => [...queryKeys.helios.all, 'settings'] as const,
+		settings: (userId?: string | null) =>
+			[...queryKeys.helios.settingsAll(), userId ?? 'anonymous'] as const,
+		auditAll: () => [...queryKeys.helios.all, 'audit'] as const,
+		audit: (limit: number, userId?: string | null) =>
+			[
+				...queryKeys.helios.auditAll(),
+				limit,
+				userId ?? 'anonymous',
+			] as const,
+	},
 };
