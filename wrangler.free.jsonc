@@ -1,0 +1,195 @@
+/**
+ * Helios FREE_ONLY Cloudflare Workers Deployment Configuration
+ *
+ * Strictly enforces $0/month recurring infrastructure on Cloudflare Workers Free:
+ *   - ZERO paid-only bindings (no worker_loaders, containers, Sandbox DO,
+ *     artifacts, dispatch_namespaces, tail_consumers, or legacy KV DOs).
+ *   - ZERO card-activation-required R2 buckets (r2_buckets omitted).
+ *   - Deploys to free `*.workers.dev` (`workers_dev: true`, no hardcoded custom domains).
+ *   - Static SPA assets served free & unlimited (`run_worker_first` scoped strictly
+ *     to dynamic routes so static JS/CSS/fonts cost 0 Worker requests).
+ *   - Free-tier SQLite-backed Durable Objects ONLY (`new_sqlite_classes`).
+ *   - Free-tier D1 (`DB`), Cloudflare Workflows (`HELIOS_TASK_WORKFLOW`),
+ *     and free-allowlisted Workers AI (`AI`, 10,000 Neurons/day cap).
+ *
+ * Validate before deploy:
+ *   bun run infrastructure/cloudflare/preflight.ts --config wrangler.free.jsonc
+ *
+ * Deploy:
+ *   npx wrangler deploy --config wrangler.free.jsonc
+ *
+ * Upstream `wrangler.jsonc` is intentionally kept untouched for clean upstream syncs.
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "helios-free",
+	"main": "worker/index.ts",
+	// Mirror Vite server-only aliases so `wrangler deploy --config wrangler.free.jsonc`
+	// resolves upstream transitive imports cleanly even with ENABLE_ARTIFACTS="false".
+	"alias": {
+		"artifacts-viewer": "./packages/artifacts-viewer/packages/artifacts-viewer/src/index.ts",
+		"artifacts-viewer/server/cache": "./packages/artifacts-viewer/packages/artifacts-viewer/src/server/cache-adapters.ts"
+	},
+	"compatibility_date": "2026-05-23",
+	"compatibility_flags": ["nodejs_compat"],
+	"keep_vars": true,
+	"rules": [
+		{ "type": "Text", "globs": ["**/*.md", "**/*.md?raw"], "fallthrough": true }
+	],
+	"version_metadata": {
+		"binding": "CF_VERSION_METADATA"
+	},
+	// Workers Static Assets (FREE & UNLIMITED).
+	// Scoped `run_worker_first` ensures static SPA bundles, Monaco chunks, and fonts
+	// NEVER consume the 100,000 requests/day Workers Free quota.
+	"assets": {
+		"directory": "dist/client",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": [
+			"/api/*",
+			"/oauth/*",
+			"/auth/*",
+			"/space/*",
+			"/apps/*",
+			"/webhooks/*"
+		],
+		"binding": "ASSETS"
+	},
+	// Workers Observability Free tier: 0.5 GB/day ingestion, 7-day retention (hard stop at cap).
+	// Low sampling rate preserves free budget. NO tail_consumers or Logpush (Paid-only).
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 0.1,
+		"logs": {
+			"enabled": true,
+			"invocation_logs": false
+		},
+		"traces": {
+			"enabled": false
+		}
+	},
+	// Free-tier Workers AI binding (10,000 Neurons/day hard cap on Workers Free).
+	// Helios Intelligence Router enforces a strict free-model allowlist excluding
+	// all 9 paid-only frontier models.
+	"ai": {
+		"binding": "AI",
+		"remote": true
+	},
+	// Free-tier Cloudflare D1 (10 DBs, 500 MB/DB, 5M reads/day, 100K writes/day).
+	// Replace `database_id` with your own D1 database ID from `wrangler d1 create helios-db`.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "helios-db",
+			"database_id": "00000000-0000-0000-0000-000000000000",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Free-tier Cloudflare Workflows (3,000 steps/day, 100K executions/day shared w/ Workers).
+	// Note: `HeliosTaskWorkflow` is implemented and exported in Wave 2B.
+	"workflows": [
+		{
+			"name": "helios-task-workflow",
+			"binding": "HELIOS_TASK_WORKFLOW",
+			"class_name": "HeliosTaskWorkflow"
+		}
+	],
+	// Free-tier SQLite-backed Durable Objects ONLY (100K req/day, 13K GB-s/day, 5 GB storage).
+	// Paid-only `UserAppSandboxService` (`Sandbox`) is strictly omitted.
+	// Note: `HeliosQuotaCoordinatorDO`, `HeliosOrchestratorDO`, and `HeliosPiAgentDO`
+	// are implemented and exported from `worker/index.ts` in Wave 2B.
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "CodeGeneratorAgent",
+				"name": "CodeGenObject"
+			},
+			{
+				"class_name": "DORateLimitStore",
+				"name": "DORateLimitStore"
+			},
+			{
+				"class_name": "UserSecretsStore",
+				"name": "UserSecretsStore"
+			},
+			{
+				"class_name": "ThinkAgent",
+				"name": "THINK_DO"
+			},
+			{
+				"class_name": "SpaceDO",
+				"name": "SPACE_DO"
+			},
+			{
+				"class_name": "HeliosQuotaCoordinatorDO",
+				"name": "HELIOS_QUOTA_COORDINATOR"
+			},
+			{
+				"class_name": "HeliosOrchestratorDO",
+				"name": "HELIOS_ORCHESTRATOR"
+			},
+			{
+				"class_name": "HeliosPiAgentDO",
+				"name": "HELIOS_PI_AGENT"
+			}
+		]
+	},
+	// STRICTLY `new_sqlite_classes` ONLY (legacy KV-backed `new_classes` is Paid-only).
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": [
+				"CodeGeneratorAgent",
+				"DORateLimitStore",
+				"UserSecretsStore",
+				"SpaceDO",
+				"ThinkAgent"
+			]
+		},
+		{
+			"tag": "v2",
+			"new_sqlite_classes": [
+				"HeliosQuotaCoordinatorDO",
+				"HeliosOrchestratorDO",
+				"HeliosPiAgentDO"
+			]
+		}
+	],
+	// Server-side zero-cost invariants enforced by Helios Control & Intelligence Planes.
+	"vars": {
+		"FREE_ONLY": "true",
+		"ALLOW_PAID_MODELS": "false",
+		"ALLOW_PAID_FALLBACK": "false",
+		"ALLOW_AUTOMATIC_UPGRADES": "false",
+		"MAX_OUT_OF_POCKET_SPEND_USD": "0",
+		"DEPLOYMENT_PROFILE": "free_only",
+		"ENABLE_ARTIFACTS": "false",
+		"GEMINI_FREE_ENABLED": "false",
+		"ALLOW_PROTOTYPING_PROVIDERS": "false",
+		"MODAL_VERIFIED_ZERO_SPEND": "false",
+		"AI_GATEWAY_BYOK_ONLY": "true",
+		"AI_GATEWAY_UNIFIED_BILLING": "false",
+		"CLOUDFLARE_AI_GATEWAY": "helios-free-gateway",
+		"CUSTOM_DOMAIN": "",
+		"TEMPLATES_REPOSITORY": "https://github.com/cloudflare/vibesdk-templates",
+		"PLATFORM_CAPABILITIES": {
+			"features": {
+				"app": {
+					"enabled": true
+				},
+				"presentation": {
+					"enabled": false
+				},
+				"general": {
+					"enabled": false
+				}
+			},
+			"version": "1.0.0"
+		},
+		"DEV_BROWSER_SIDECAR_URL": "http://127.0.0.1:9223",
+		"DEV_BROWSER_PREVIEW_ORIGIN": "http://localhost:5173"
+	},
+	// Deploy to free `https://<worker>.<subdomain>.workers.dev` ($0, no domain required).
+	"workers_dev": true,
+	"preview_urls": false
+}

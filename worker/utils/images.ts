@@ -130,14 +130,29 @@ export async function uploadImageToCloudflareImages(env: Env, image: ImageAttach
     throw new Error('Cloudflare Images upload succeeded without variants');
 }
 
+function hasR2Bucket(env: Env): boolean {
+    const bucket = (env as unknown as { TEMPLATES_BUCKET?: R2Bucket }).TEMPLATES_BUCKET;
+    return Boolean(bucket && typeof bucket.get === 'function' && typeof bucket.put === 'function');
+}
+
 export function getPublicUrlForR2Image(env: Env, r2Key: string): string {
-    const protocol = getProtocolForHost(env.CUSTOM_DOMAIN);
-    const base = `${protocol}://${env.CUSTOM_DOMAIN}`;
+    const domain = env.CUSTOM_DOMAIN?.trim();
+    if (!domain) {
+        return `/api/${r2Key}`;
+    }
+    const protocol = getProtocolForHost(domain);
+    const base = `${protocol}://${domain}`;
     const url = `${base}/api/${r2Key}`;
     return url;
 }
 
 export async function uploadImageToR2(env: Env, image: ImageAttachment, type: ImageType, cfImagesUrl?: string, bytes?: Uint8Array): Promise<{ url: string; r2Key: string }> {
+    if (!hasR2Bucket(env)) {
+        const inlineFallback = image.base64Data
+            ? `data:${image.mimeType};base64,${sanitizeBase64Data(image.base64Data)}`
+            : '';
+        return { url: cfImagesUrl || inlineFallback, r2Key: '' };
+    }
     const data = bytes ?? base64ToUint8Array(image.base64Data!);
     const r2Key = `${type}/${image.id}/${encodeURIComponent(image.filename)}`;
     await env.TEMPLATES_BUCKET.put(r2Key, data, { httpMetadata: { contentType: image.mimeType }, customMetadata: { "cfImagesUrl": cfImagesUrl || '' } });
@@ -161,7 +176,7 @@ export async function uploadImage(env: Env, image: ImageAttachment, type: ImageT
         }
     }
 
-    // Upload to R2 with cfImagesUrl in custom metadata when available
+    // Upload to R2 when available; gracefully fall back to inline data URL when R2 is omitted in FREE_ONLY
     const { r2Key, url } = await uploadImageToR2(env, image, type, cfImagesUrl, bytes);
     const hash = await hashPromise;
 
@@ -189,15 +204,22 @@ export async function hashImageB64url(dataUrl: string): Promise<string> {
     return hash;
 }
 
-export async function imageToBase64(env: Env, image: ProcessedImageAttachment): Promise<string> {
+export async function imageToBase64(env: Env, image: ProcessedImageAttachment | null): Promise<string> {
+    if (!image) {
+        return '';
+    }
     try {
         // If base64 data is not available, try to fetch it from the r2 key
         if (!image.base64Data) {
             const r2Key = image.r2Key;
             if (!r2Key) {
-                throw new Error('No R2 key provided for image');
+                return '';
             }
-            image = await downloadR2Image(env, r2Key);
+            const downloaded = await downloadR2Image(env, r2Key);
+            if (!downloaded) {
+                return '';
+            }
+            image = downloaded;
         }
         return `data:${image.mimeType};base64,${image.base64Data}`;
     } catch (error) {
@@ -210,10 +232,13 @@ export async function imagesToBase64(env: Env, images: ProcessedImageAttachment[
     return (await Promise.all(images.map(image => imageToBase64(env, image)))).filter((image) => image !== '');
 }
 
-export async function downloadR2Image(env: Env, r2Key: string) : Promise<ProcessedImageAttachment> {
+export async function downloadR2Image(env: Env, r2Key: string): Promise<ProcessedImageAttachment | null> {
+    if (!hasR2Bucket(env)) {
+        return null;
+    }
     const response = await env.TEMPLATES_BUCKET.get(r2Key);
     if (!response || !response.body) {
-        throw new Error('Failed to fetch image from R2');
+        return null;
     }
     const arrayBuffer = await response.arrayBuffer();
     const mimeType = response.httpMetadata!.contentType! as SupportedImageMimeType;
@@ -226,5 +251,6 @@ export async function downloadR2Image(env: Env, r2Key: string) : Promise<Process
         r2Key,
         publicUrl: cfImagesUrl || getPublicUrlForR2Image(env, r2Key),
         hash: await hashImageB64url(base64),
-        mimeType,    }
+        mimeType,
+    };
 }

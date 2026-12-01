@@ -65,12 +65,34 @@ export function getAllowedOrigins(env: Env): string[] {
     return origins;
 }
 
+function isWorkersDevOrigin(origin: string): boolean {
+    try {
+        const parsed = new URL(origin);
+        if (parsed.protocol !== 'https:') return false;
+        const hostname = parsed.hostname.toLowerCase();
+        return hostname.endsWith('.workers.dev') && hostname.split('.').length >= 3;
+    } catch {
+        return false;
+    }
+}
+
 export function isOriginAllowed(env: Env, origin: string): boolean {
-    const allowedOrigins = getAllowedOrigins(env);
     if (!origin) return false;
-    
-    // Check against allowed origins
-    return allowedOrigins.includes(origin);
+    const allowedOrigins = getAllowedOrigins(env);
+
+    // Check against explicitly configured origins
+    if (allowedOrigins.includes(origin)) {
+        return true;
+    }
+
+    // In FREE_ONLY / default workers.dev deployments where CUSTOM_DOMAIN is unset,
+    // allow HTTPS *.workers.dev origins cleanly.
+    const hasCustomDomain = Boolean(env.CUSTOM_DOMAIN && env.CUSTOM_DOMAIN.trim() !== '');
+    if (!hasCustomDomain && isWorkersDevOrigin(origin)) {
+        return true;
+    }
+
+    return false;
 }
 
 /**
@@ -79,7 +101,7 @@ export function isOriginAllowed(env: Env, origin: string): boolean {
  */
 export function getCORSConfig(env: Env): CORSConfig {
     return {
-        origin: getAllowedOrigins(env),
+        origin: (origin: string) => (isOriginAllowed(env, origin) ? origin : undefined),
         allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
         allowHeaders: [
             'Content-Type',

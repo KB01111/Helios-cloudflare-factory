@@ -43,6 +43,19 @@ export const DORateLimitStore = BaseDORateLimitStore;
 // Logger for the main application and handlers
 const logger = createLogger('App');
 
+function isWorkersDevHostname(hostname: string): boolean {
+    const normalized = hostname.toLowerCase();
+    return normalized.endsWith('.workers.dev') && normalized.split('.').length >= 3;
+}
+
+function isFreeOnlyMode(env: Env): boolean {
+    return (env as unknown as { FREE_ONLY?: string }).FREE_ONLY === 'true';
+}
+
+function hasSandboxBinding(env: Env): boolean {
+    return Boolean((env as unknown as { Sandbox?: unknown }).Sandbox);
+}
+
 function setOriginControl(env: Env, request: Request, currentHeaders: Headers): Headers {
     const origin = request.headers.get('Origin');
     
@@ -58,6 +71,7 @@ function setOriginControl(env: Env, request: Request, currentHeaders: Headers): 
  * probe). Allowed origins:
  *  - The main platform domain (prod & staging via `CUSTOM_DOMAIN`).
  *  - The preview domain itself (same-origin).
+ *  - `*.workers.dev` origins when `CUSTOM_DOMAIN` is unset (FREE_ONLY).
  *  - Any origin in local dev (`isDev`).
  * WebSocket upgrade responses are returned untouched since their bodies
  * cannot be reconstructed.
@@ -68,12 +82,19 @@ function withPreviewCorsHeaders(env: Env, request: Request, response: Response):
     }
 
     const origin = request.headers.get('Origin');
+    const requestOrigin = new URL(request.url).origin;
     const allowedOrigins = [env.CUSTOM_DOMAIN, getPreviewDomain(env)]
         .filter((host): host is string => !!host && host.trim() !== '')
         .map((host) => `${getProtocolForHost(host)}://${host}`);
 
     const headers = new Headers(response.headers);
-    if (origin && (isDev(env) || allowedOrigins.includes(origin))) {
+    if (
+        origin &&
+        (isDev(env) ||
+            origin === requestOrigin ||
+            allowedOrigins.includes(origin) ||
+            isOriginAllowed(env, origin))
+    ) {
         headers.set('Access-Control-Allow-Origin', origin);
         headers.set('Access-Control-Allow-Credentials', 'true');
         headers.append('Vary', 'Origin');
@@ -122,9 +143,10 @@ async function handleUserAppRequest(request: Request, env: Env): Promise<Respons
 		}
 	}
 
-	// 1. Attempt to proxy to a live development sandbox.
+	// 1. Attempt to proxy to a live development sandbox (skipped cleanly when
+	// paid-only Sandbox DO binding is absent in FREE_ONLY deployments).
 	// proxyToSandbox doesn't consume the request body on a miss, so no clone is needed here.
-	const sandboxResponse = await proxyToSandbox(request, env);
+	const sandboxResponse = hasSandboxBinding(env) ? await proxyToSandbox(request, env) : null;
 	if (sandboxResponse) {
 		logger.info(`Serving response from sandbox for: ${hostname}`);
         // If it was a websocket upgrade, we need to return the response as is
@@ -243,30 +265,43 @@ const worker = {
         // logger.info(`Received request: ${request.method} ${request.url}`);
 		// --- Pre-flight Checks ---
 
-		// 1. Critical configuration check: Ensure custom domain is set.
-        const previewDomain = getPreviewDomain(env);
-		const separatePreviewDomain = isSeparatePreviewDomain(env);
-		if (!previewDomain || previewDomain.trim() === '') {
-			logger.error('FATAL: env.CUSTOM_DOMAIN is not configured in wrangler.toml or the Cloudflare dashboard.');
-			return new Response('Server configuration error: Application domain is not set.', { status: 500 });
-		}
-
 		const url = new URL(request.url);
 		const { hostname, pathname } = url;
 
-		// 2. Security: Immediately reject any requests made via an IP address.
+		// 1. Security: Immediately reject any requests made via an IP address.
 		const ipRegex = /^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 		if (ipRegex.test(hostname)) {
 			return new Response('Access denied. Please use the assigned domain name.', { status: 403 });
 		}
 
+		// 2. Domain resolution: support CUSTOM_DOMAIN when configured, or fall back
+		// cleanly to `*.workers.dev`, `localhost`, or the request host in FREE_ONLY mode.
+		const configuredCustomDomain = env.CUSTOM_DOMAIN?.trim() || '';
+		const configuredPreviewDomain = getPreviewDomain(env)?.trim() || '';
+		const separatePreviewDomain = isSeparatePreviewDomain(env);
+		const isWorkersDev = isWorkersDevHostname(hostname);
+		const isFreeOnly = isFreeOnlyMode(env);
+		const effectiveMainDomain =
+			configuredCustomDomain ||
+			(isWorkersDev || hostname === 'localhost' || hostname.endsWith('.localhost') || isFreeOnly
+				? hostname
+				: '');
+		const previewDomain = configuredPreviewDomain || effectiveMainDomain;
+
+		if (!previewDomain) {
+			logger.error('FATAL: env.CUSTOM_DOMAIN is not configured and request host is not localhost or *.workers.dev.');
+			return new Response('Server configuration error: Application domain is not set.', { status: 500 });
+		}
+
 		// --- Domain-based Routing ---
 
-		// Normalize hostnames for both local development (localhost) and production.
+		// Normalize hostnames for local development (localhost), *.workers.dev, and custom domains.
 		const isMainDomainRequest =
-			hostname === env.CUSTOM_DOMAIN || hostname === 'localhost';
+			(configuredCustomDomain !== '' && hostname === configuredCustomDomain) ||
+			hostname === 'localhost' ||
+			(configuredCustomDomain === '' && (isWorkersDev || isFreeOnly));
 		const isSubdomainRequest =
-			hostname.endsWith(`.${previewDomain}`) ||
+			(!isMainDomainRequest && hostname.endsWith(`.${previewDomain}`)) ||
 			(hostname.endsWith('.localhost') && hostname !== 'localhost');
 
 		if (separatePreviewDomain && hostname === previewDomain) {
@@ -278,7 +313,7 @@ const worker = {
 			return withPreviewCorsHeaders(env, request, response);
 		}
 
-		// Route 1: Main Platform Request (e.g., build.cloudflare.dev or localhost)
+		// Route 1: Main Platform Request (e.g., helios.workers.dev, build.cloudflare.dev, or localhost)
 		if (isMainDomainRequest) {
 			const params = matchSpacePreviewParams(pathname);
 			if (params) {
@@ -295,17 +330,20 @@ const worker = {
 				return handleGitProtocolRequest(request, env, ctx);
 			}
 			
-			// Cloudflare OAuth connect routes: handle via Hono app even though they are not under /api
-			if (pathname.startsWith('/oauth/') || pathname === '/auth/callback') {
+			// Cloudflare OAuth connect and webhook routes: handle via Hono app
+			if (pathname.startsWith('/oauth/') || pathname === '/auth/callback' || pathname.startsWith('/webhooks/')) {
 				// Do not log the full URL: /auth/callback carries sensitive
 				// query params (code, state) that must not end up in logs.
-				logger.info(`Handling Cloudflare OAuth request for: ${pathname}`);
+				logger.info(`Handling platform route request for: ${pathname}`);
 				const app = createApp(env);
 				return app.fetch(request, env, ctx);
 			}
 			
 			// Serve static assets for all other non-API routes from the ASSETS binding.
 			if (!pathname.startsWith('/api/')) {
+				if (!env.ASSETS) {
+					return new Response('Not Found', { status: 404 });
+				}
 				return env.ASSETS.fetch(request);
 			}
 			// Handle all API requests with the main Hono application.

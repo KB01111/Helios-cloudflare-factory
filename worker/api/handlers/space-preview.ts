@@ -36,11 +36,84 @@ function getSpaceNamespace(env: Env): DurableObjectNamespace | null {
 	return spaceNamespace ?? null;
 }
 
+type FreeOnlyPreviewEnv = {
+	SPACE_DO?: DurableObjectNamespace;
+	LOADER?: unknown;
+	FREE_ONLY?: string;
+};
+
+function isDynamicPreviewUnavailableInFreeOnly(env: Env): boolean {
+	const freeEnv = env as unknown as FreeOnlyPreviewEnv;
+	return freeEnv.FREE_ONLY === 'true' && !freeEnv.LOADER;
+}
+
+export function createFreeOnlyTieredPreviewResponse(
+	request: Request,
+	spaceName: string,
+	branch: string,
+): Response {
+	const payload = {
+		ok: false,
+		code: 'DYNAMIC_WORKERS_UNAVAILABLE_IN_FREE_ONLY',
+		profile: 'free_only',
+		spaceName,
+		branch,
+		message:
+			'Cloudflare Dynamic Workers (`LOADER`) preview is disabled in FREE_ONLY mode because it requires a Workers Paid plan. Use Helios Tiered Previews instead.',
+		tieredPreviews: [
+			{
+				tier: 1,
+				name: 'In-Browser Preview',
+				description: 'Client-side sandboxed iframe preview for static HTML/CSS/JS and React/Vite apps.',
+			},
+			{
+				tier: 2,
+				name: 'Modal Ephemeral Sandbox Tunnel',
+				description: 'Full-stack Linux dev server preview inside Modal Starter ($30/mo credit with $0 spend cap).',
+			},
+			{
+				tier: 3,
+				name: 'GitHub Actions / Pages CI Static Preview',
+				description: 'Automated static preview bundle built and published via `.github/workflows/static-preview.yml`.',
+			},
+			{
+				tier: 4,
+				name: 'User-Account Cloudflare Deploy',
+				description: 'Deploy directly to the user’s own free Cloudflare Workers / Pages account.',
+			},
+		],
+	};
+
+	const accept = request.headers.get('Accept') ?? '';
+	if (accept.includes('application/json') || !accept.includes('text/html')) {
+		return new Response(JSON.stringify(payload, null, 2), {
+			status: 501,
+			headers: {
+				'Content-Type': 'application/json; charset=utf-8',
+				'X-Helios-Preview-Mode': 'tiered-free-only',
+			},
+		});
+	}
+
+	const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Helios Tiered Previews (FREE_ONLY)</title><style>body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e5e7eb;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px}.card{max-width:560px;background:#111827;border:1px solid #374151;border-radius:12px;padding:24px;box-shadow:0 20px 45px rgba(0,0,0,.35)}h1{margin:0 0 12px;font-size:22px}p{margin:0 0 12px;color:#cbd5e1;line-height:1.5}ul{margin:8px 0 0;padding-left:20px;color:#cbd5e1;line-height:1.6}code{background:#1f2937;padding:2px 6px;border-radius:4px;font-size:13px}</style></head><body><div class="card"><h1>Helios Tiered Previews Active</h1><p>Cloudflare Dynamic Workers (<code>LOADER</code>) is disabled in <code>FREE_ONLY</code> mode to keep infrastructure strictly $0/month.</p><p>Use one of the Helios Tiered Preview targets for <code>${spaceName}</code> (<code>${branch}</code>):</p><ul><li><strong>Tier 1:</strong> In-Browser sandboxed preview</li><li><strong>Tier 2:</strong> Modal ephemeral Linux sandbox tunnel</li><li><strong>Tier 3:</strong> GitHub Actions / Pages CI static preview</li><li><strong>Tier 4:</strong> Deploy to your own free Cloudflare account</li></ul></div></body></html>`;
+	return new Response(html, {
+		status: 501,
+		headers: {
+			'Content-Type': 'text/html; charset=utf-8',
+			'X-Helios-Preview-Mode': 'tiered-free-only',
+		},
+	});
+}
+
 async function forwardToSpacePreview(
 	request: Request,
 	env: Env,
 	spaceName: string,
+	branch: string,
 ): Promise<Response> {
+	if (isDynamicPreviewUnavailableInFreeOnly(env)) {
+		return createFreeOnlyTieredPreviewResponse(request, spaceName, branch);
+	}
 	const namespace = getSpaceNamespace(env);
 	if (!namespace) {
 		return new Response('Preview unavailable', { status: 404 });
@@ -144,7 +217,7 @@ export async function handleSpacePreview(
 		if (claims && (await isPreviewVersionCurrent(env, spaceName, claims))) {
 			const limited = await enforcePreviewRateLimit(env, cookieToken, request);
 			if (limited) return limited;
-			return forwardToSpacePreview(request, env, spaceName);
+			return forwardToSpacePreview(request, env, spaceName, branch);
 		}
 	}
 
@@ -155,7 +228,7 @@ export async function handleSpacePreview(
 		if (claims && (await isPreviewVersionCurrent(env, spaceName, claims))) {
 			const limited = await enforcePreviewRateLimit(env, queryToken, request);
 			if (limited) return limited;
-			const response = await forwardToSpacePreview(request, env, spaceName);
+			const response = await forwardToSpacePreview(request, env, spaceName, branch);
 			if (isWebSocketResponse(response)) {
 				return response;
 			}

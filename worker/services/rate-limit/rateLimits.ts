@@ -94,10 +94,32 @@ export class RateLimitService {
         
         switch (rateLimitConfig.store) {
             case RateLimitStore.RATE_LIMITER: {
-                const result = await (env[rateLimitConfig.bindingName as keyof Env] as RateLimit).limit({ key });
-                return { success: result.success };
+                const limiter = env[rateLimitConfig.bindingName as keyof Env] as RateLimit | undefined;
+                if (limiter && typeof limiter.limit === 'function') {
+                    const result = await limiter.limit({ key });
+                    return { success: result.success };
+                }
+                // FREE_ONLY fallback: unsafe ratelimit bindings omitted -> use SQLite DORateLimitStore
+                const fallbackConfig: DORateLimitConfig =
+                    limitType === RateLimitType.AUTH_RATE_LIMIT
+                        ? { enabled: true, store: RateLimitStore.DURABLE_OBJECT, limit: 1000, period: 60 }
+                        : { enabled: true, store: RateLimitStore.DURABLE_OBJECT, limit: 10000, period: 60 };
+                return await this.enforceDORateLimit(env, key, fallbackConfig, incrementBy);
             }
             case RateLimitStore.KV: {
+                if (!env.VibecoderStore) {
+                    const kvCfg = rateLimitConfig as KVRateLimitConfig;
+                    const fallbackConfig: DORateLimitConfig = {
+                        enabled: kvCfg.enabled,
+                        store: RateLimitStore.DURABLE_OBJECT,
+                        limit: kvCfg.limit,
+                        period: kvCfg.period,
+                        burst: kvCfg.burst,
+                        burstWindow: kvCfg.burstWindow,
+                        bucketSize: kvCfg.bucketSize,
+                    };
+                    return await this.enforceDORateLimit(env, key, fallbackConfig, incrementBy);
+                }
                 return await KVRateLimitStore.increment(env.VibecoderStore, key, rateLimitConfig as KVRateLimitConfig, incrementBy);
             }
             case RateLimitStore.DURABLE_OBJECT:
