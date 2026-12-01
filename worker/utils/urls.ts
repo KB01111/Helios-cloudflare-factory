@@ -11,12 +11,16 @@ export function getPreviewDomain(env: Env): string {
     if (env.CUSTOM_PREVIEW_DOMAIN && env.CUSTOM_PREVIEW_DOMAIN.trim() !== '') {
         return env.CUSTOM_PREVIEW_DOMAIN;
     }
-    return env.CUSTOM_DOMAIN;
+    return env.CUSTOM_DOMAIN ?? '';
 }
 
 export function isSeparatePreviewDomain(env: Env): boolean {
     const previewDomain = getPreviewDomain(env);
-    return previewDomain.trim() !== '' && previewDomain !== env.CUSTOM_DOMAIN;
+    return Boolean(
+        previewDomain &&
+        previewDomain.trim() !== '' &&
+        previewDomain !== (env.CUSTOM_DOMAIN ?? '')
+    );
 }
 
 export function buildSpacePreviewPath(spaceName: string, branch: string): string {

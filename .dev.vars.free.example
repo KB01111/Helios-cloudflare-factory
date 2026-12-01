@@ -25,12 +25,22 @@ ENVIRONMENT="dev"
 CUSTOM_DOMAIN=""
 
 # ------------------------------------------------------------------------------
-# 2. Core Platform Security Secrets (Required)
+# 2. Core Platform Security Secrets & Clerk Authentication
 # ------------------------------------------------------------------------------
 # Generate with: openssl rand -hex 32
 JWT_SECRET="replace-with-64-char-random-hex-secret"
 # Optional encryption key for Cloudflare OAuth token storage (32-byte base64/hex)
 CF_OAUTH_ENCRYPTION_KEY=""
+
+# Clerk Authentication (Free Hobby plan: 50,000 Monthly Retained Users, $0/mo)
+# Retrieve keys from https://dashboard.clerk.com -> API Keys
+# Upload CLERK_SECRET_KEY in production via `wrangler secret put CLERK_SECRET_KEY -c wrangler.free.jsonc`
+CLERK_PUBLISHABLE_KEY=""
+CLERK_SECRET_KEY=""
+# Optional build-time Vite key (if omitted, SPA loads CLERK_PUBLISHABLE_KEY dynamically from /api/auth/providers)
+VITE_CLERK_PUBLISHABLE_KEY=""
+# Optional PEM public key for networkless JWT verification on Cloudflare Workers
+CLERK_JWT_KEY=""
 
 # ------------------------------------------------------------------------------
 # 3. Free-Tier Inference Providers (Permanent $0 Recurring — No Card Required)

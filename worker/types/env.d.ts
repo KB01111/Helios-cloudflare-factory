@@ -3,6 +3,10 @@ declare namespace Cloudflare {
 		// Dashboard-managed settings are intentionally omitted from wrangler vars.
 		ALLOWED_EMAIL?: string;
 		ALLOCATION_STRATEGY?: string;
+		CLERK_PUBLISHABLE_KEY?: string;
+		CLERK_SECRET_KEY?: string;
+		CLERK_JWT_KEY?: string;
+		CLERK_AUTHORIZED_PARTIES?: string;
 		ENABLE_ARTIFACTS?: string;
 		ENABLE_CLOUDFLARE_LIMITS?: string;
 		ENABLE_EMAIL_AUTH?: string;

@@ -170,6 +170,7 @@
 		"AI_GATEWAY_BYOK_ONLY": "true",
 		"AI_GATEWAY_UNIFIED_BILLING": "false",
 		"CLOUDFLARE_AI_GATEWAY": "helios-free-gateway",
+		"CLERK_PUBLISHABLE_KEY": "",
 		"CUSTOM_DOMAIN": "",
 		"TEMPLATES_REPOSITORY": "https://github.com/cloudflare/vibesdk-templates",
 		"PLATFORM_CAPABILITIES": {

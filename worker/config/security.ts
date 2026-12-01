@@ -179,6 +179,33 @@ interface SecureHeadersConfig {
 export function getSecureHeadersConfig(env: Env): SecureHeadersConfig {
     const isDevelopment = isDev(env);
     const previewDomain = getPreviewDomain(env);
+    const clerkPublishableKey =
+        typeof env.CLERK_PUBLISHABLE_KEY === 'string' && env.CLERK_PUBLISHABLE_KEY.trim().length > 0
+            ? env.CLERK_PUBLISHABLE_KEY.trim()
+            : null;
+    const clerkEnabled = Boolean(clerkPublishableKey);
+    const clerkOrigins: string[] = [];
+    if (clerkPublishableKey) {
+        clerkOrigins.push(
+            'https://*.clerk.accounts.dev',
+            'https://*.clerk.com',
+            'https://*.protect.clerk.com',
+        );
+        const match = /^pk_(?:test|live)_([A-Za-z0-9+/=_-]+)$/.exec(clerkPublishableKey);
+        if (match?.[1]) {
+            try {
+                const b64 = match[1].replace(/-/g, '+').replace(/_/g, '/');
+                const padded = b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=');
+                const host = atob(padded).replace(/\$$/, '').trim();
+                if (/^[a-zA-Z0-9.-]+$/.test(host) && host.includes('.')) {
+                    clerkOrigins.push(`https://${host}`);
+                }
+            } catch {
+                // Ignore malformed key format
+            }
+        }
+    }
+
     const connectSources = [
         "'self'",
         // WebSocket connections
@@ -187,7 +214,10 @@ export function getSecureHeadersConfig(env: Env): SecureHeadersConfig {
         `wss://${env.CUSTOM_DOMAIN || '*'}`,
         // API endpoints
         "https://api.github.com",
-        "https://api.cloudflare.com"
+        "https://api.cloudflare.com",
+        ...(clerkEnabled
+            ? [...clerkOrigins, "https://*.protect.clerk.com:*", "https://clerk-telemetry.com"]
+            : []),
     ];
 
     if (isSeparatePreviewDomain(env)) {
@@ -200,14 +230,15 @@ export function getSecureHeadersConfig(env: Env): SecureHeadersConfig {
             defaultSrc: ["'self'"],
             scriptSrc: [
                 "'self'",
-                // Allow inline scripts with nonce (Hono will add nonce automatically)
-                "'strict-dynamic'",
+                ...(clerkEnabled
+                    ? [...clerkOrigins, "https://challenges.cloudflare.com"]
+                    : ["'strict-dynamic'"]),
                 // Development only - for hot reload
                 ...(isDevelopment ? ["'unsafe-eval'"] : [])
             ],
             styleSrc: [
                 "'self'",
-                "'unsafe-inline'", // Required for Tailwind CSS
+                "'unsafe-inline'", // Required for Tailwind CSS and Clerk runtime styles
                 "https://fonts.googleapis.com"
             ],
             fontSrc: [
@@ -221,12 +252,15 @@ export function getSecureHeadersConfig(env: Env): SecureHeadersConfig {
                 "blob:",
                 "https://avatars.githubusercontent.com", // GitHub avatars
                 "https://lh3.googleusercontent.com", // Google avatars
-                "https://*.cloudflare.com" // Cloudflare assets
+                "https://*.cloudflare.com", // Cloudflare assets
+                ...(clerkEnabled ? ["https://img.clerk.com", "https://images.clerk.dev"] : []),
             ],
             connectSrc: [
                 ...connectSources
             ],
-            frameSrc: ["'none'"],
+            frameSrc: clerkEnabled
+                ? ["'self'", ...clerkOrigins, "https://challenges.cloudflare.com"]
+                : ["'none'"],
             objectSrc: ["'none'"],
             mediaSrc: ["'self'"],
             workerSrc: ["'self'", "blob:"],
@@ -254,10 +288,10 @@ export function getSecureHeadersConfig(env: Env): SecureHeadersConfig {
         // Referrer Policy - Privacy-focused
         referrerPolicy: 'strict-origin-when-cross-origin',
         
-        // Cross-Origin policies
-        crossOriginEmbedderPolicy: 'require-corp',
-        crossOriginResourcePolicy: 'same-origin',
-        crossOriginOpenerPolicy: 'same-origin',
+        // Cross-Origin policies (allow Clerk scripts/avatars & OAuth popups when Clerk is enabled)
+        crossOriginEmbedderPolicy: clerkEnabled ? false : 'require-corp',
+        crossOriginResourcePolicy: clerkEnabled ? 'cross-origin' : 'same-origin',
+        crossOriginOpenerPolicy: clerkEnabled ? 'same-origin-allow-popups' : 'same-origin',
         
         // Origin Agent Cluster
         originAgentCluster: '?1',

@@ -50,7 +50,14 @@ export function AppLayout({ children }: AppLayoutProps) {
 	const defaultOpen = React.useMemo(() => getSidebarDefaultOpen(), []);
 	const { pathname } = useLocation();
 
-	if (pathname === '/helios' || pathname.startsWith('/helios/')) {
+	if (
+		pathname === '/helios' ||
+		pathname.startsWith('/helios/') ||
+		pathname === '/sign-in' ||
+		pathname.startsWith('/sign-in/') ||
+		pathname === '/sign-up' ||
+		pathname.startsWith('/sign-up/')
+	) {
 		return (
 			<div className="h-screen w-full overflow-hidden bg-kumo-canvas">
 				{children || <Outlet />}

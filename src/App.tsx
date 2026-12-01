@@ -3,6 +3,7 @@ import { Outlet } from 'react-router';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { AuthProvider } from './contexts/auth-context';
 import { AuthModalProvider } from './components/auth/AuthModalProvider';
+import { ClerkAuthBridge } from './components/auth/ClerkAuthBridge';
 import { ThemeProvider } from './contexts/theme-context';
 import { LimitsProvider } from './contexts/limits-context';
 import { Toaster } from './components/ui/sonner';
@@ -30,24 +31,26 @@ export default function App() {
 			>
 				<ThemeProvider>
 					<FeatureProvider>
-						<AuthProvider>
-							<AppsQuerySync />
-							<LimitsProvider>
-								<AuthModalProvider>
-									<AppLayout>
-										<Toasty>
-											<AppLinkProvider>
-												<Outlet />
-											</AppLinkProvider>
-										</Toasty>
-									</AppLayout>
-									<Toaster
-										richColors
-										position="top-right"
-									/>
-								</AuthModalProvider>
-							</LimitsProvider>
-						</AuthProvider>
+						<ClerkAuthBridge>
+							<AuthProvider>
+								<AppsQuerySync />
+								<LimitsProvider>
+									<AuthModalProvider>
+										<AppLayout>
+											<Toasty>
+												<AppLinkProvider>
+													<Outlet />
+												</AppLinkProvider>
+											</Toasty>
+										</AppLayout>
+										<Toaster
+											richColors
+											position="top-right"
+										/>
+									</AuthModalProvider>
+								</LimitsProvider>
+							</AuthProvider>
+						</ClerkAuthBridge>
 					</FeatureProvider>
 				</ThemeProvider>
 			</PersistQueryClientProvider>
