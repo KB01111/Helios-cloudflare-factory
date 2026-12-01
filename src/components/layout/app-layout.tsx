@@ -1,5 +1,5 @@
 import React from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { SidebarProvider, useSidebar } from '@cloudflare/kumo';
 import { AppSidebar } from './app-sidebar';
 import { GlobalHeader } from './global-header';
@@ -48,6 +48,15 @@ function getSidebarDefaultOpen(): boolean {
 
 export function AppLayout({ children }: AppLayoutProps) {
 	const defaultOpen = React.useMemo(() => getSidebarDefaultOpen(), []);
+	const { pathname } = useLocation();
+
+	if (pathname === '/helios' || pathname.startsWith('/helios/')) {
+		return (
+			<div className="h-screen w-full overflow-hidden bg-kumo-canvas">
+				{children || <Outlet />}
+			</div>
+		);
+	}
 
 	return (
 		<SidebarProvider

@@ -8,6 +8,7 @@ import Settings from './routes/settings/index';
 import AppsPage from './routes/apps';
 import AppView from './routes/app';
 import DiscoverPage from './routes/discover';
+import HeliosFactoryPage from './routes/helios/index';
 import { ProtectedRoute } from './routes/protected-route';
 
 const routes = [
@@ -54,6 +55,14 @@ const routes = [
 			{
 				path: 'discover',
 				Component: DiscoverPage,
+			},
+			{
+				path: 'helios',
+				Component: HeliosFactoryPage,
+			},
+			{
+				path: 'helios/*',
+				Component: HeliosFactoryPage,
 			},
 		],
 	},
