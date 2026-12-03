@@ -75,7 +75,7 @@ export function GlobalHeader() {
 					</div>
 
 					<div className="flex items-center justify-end gap-1.5 shrink-0">
-						<CommandTrigger className="hidden sm:inline-flex" />
+						<CommandTrigger />
 						{content?.trailing}
 						{clerkBridge.enabled ? (
 							<ClerkAuthControls />

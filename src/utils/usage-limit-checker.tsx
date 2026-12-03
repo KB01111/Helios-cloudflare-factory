@@ -190,7 +190,7 @@ function createDeployConnectDialog(onConnect: () => void, onClose: () => void): 
 						<AlertCircle className="h-10 w-10 text-text-tertiary" />
 					</div>
 					<DialogTitle className="text-xl">
-						Connect AI Gateway to deploy
+						Connect Cloudflare to deploy
 					</DialogTitle>
 					<DialogDescription className="pt-2 text-sm">
 						Connect your Cloudflare account to deploy this app to your own Workers account and keep it running on your credits.
@@ -206,7 +206,7 @@ function createDeployConnectDialog(onConnect: () => void, onClose: () => void): 
 						className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white"
 					>
 						<HeliosMark rays={false} className="w-4 h-4 mr-2" />
-						Connect AI Gateway
+						Connect Cloudflare
 					</Button>
 					<Button
 						type="button"

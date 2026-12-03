@@ -11,6 +11,7 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
+	useId,
 	useMemo,
 	useRef,
 	useState,
@@ -19,6 +20,7 @@ import {
 import { useNavigate } from 'react-router';
 import { Moon, Sun } from 'lucide-react';
 import { cn } from '@cloudflare/kumo';
+import * as Dialog from '@radix-ui/react-dialog';
 import {
 	ArrowRightIcon,
 	BrainIcon,
@@ -157,7 +159,7 @@ const HELIOS_VIEWS: {
 ];
 
 interface CommandPaletteContextValue {
-	open: (initialQuery?: string) => void;
+	open: (initialQuery?: string, invoker?: HTMLElement) => void;
 	close: () => void;
 	toggle: () => void;
 }
@@ -190,25 +192,27 @@ export function CommandPaletteProvider({ children }: { children?: ReactNode }) {
 	const [isOpen, setIsOpen] = useState(false);
 	const [query, setQuery] = useState('');
 	const [activeIndex, setActiveIndex] = useState(0);
+	const listId = useId();
 	const listRef = useRef<HTMLDivElement>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
+	const invokerRef = useRef<HTMLElement | null>(null);
 
-	const open = useCallback((initialQuery = '') => {
+	const open = useCallback((initialQuery = '', invoker?: HTMLElement) => {
+		if (!isOpen) {
+			const focused = document.activeElement;
+			invokerRef.current = invoker ?? (focused instanceof HTMLElement ? focused : null);
+		}
 		setQuery(initialQuery);
 		setActiveIndex(0);
 		setIsOpen(true);
-	}, []);
+	}, [isOpen]);
 
 	const close = useCallback(() => setIsOpen(false), []);
 
 	const toggle = useCallback(() => {
-		setIsOpen((previous) => {
-			if (!previous) {
-				setQuery('');
-				setActiveIndex(0);
-			}
-			return !previous;
-		});
-	}, []);
+		if (isOpen) close();
+		else open();
+	}, [close, isOpen, open]);
 
 	const go = useCallback(
 		(path: string) => {
@@ -337,6 +341,10 @@ export function CommandPaletteProvider({ children }: { children?: ReactNode }) {
 		[grouped],
 	);
 
+	const selectedIndex = activeIndex < flat.length ? activeIndex : 0;
+	const activeCommand = flat[selectedIndex];
+	const optionId = (command: PaletteCommand) => `${listId}-${encodeURIComponent(command.id)}`;
+
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (
@@ -345,10 +353,6 @@ export function CommandPaletteProvider({ children }: { children?: ReactNode }) {
 			) {
 				event.preventDefault();
 				toggle();
-				return;
-			}
-			if (event.key === 'Escape') {
-				setIsOpen(false);
 			}
 		};
 
@@ -358,104 +362,109 @@ export function CommandPaletteProvider({ children }: { children?: ReactNode }) {
 
 	useEffect(() => {
 		if (!isOpen) return;
-		const previous = document.body.style.overflow;
-		document.body.style.overflow = 'hidden';
-		return () => {
-			document.body.style.overflow = previous;
-		};
-	}, [isOpen]);
-
-	useEffect(() => {
-		setActiveIndex(0);
-	}, [query]);
-
-	useEffect(() => {
-		if (!isOpen) return;
 		const node = listRef.current?.querySelector<HTMLElement>(
-			`[data-index="${activeIndex}"]`,
+			`[data-index="${selectedIndex}"]`,
 		);
 		node?.scrollIntoView({ block: 'nearest' });
-	}, [activeIndex, isOpen]);
+	}, [activeCommand, isOpen, selectedIndex]);
 
 	const handleInputKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
 		if (flat.length === 0) return;
 		if (event.key === 'ArrowDown') {
 			event.preventDefault();
-			setActiveIndex((index) => (index + 1) % flat.length);
+			setActiveIndex((selectedIndex + 1) % flat.length);
 		} else if (event.key === 'ArrowUp') {
 			event.preventDefault();
-			setActiveIndex((index) => (index - 1 + flat.length) % flat.length);
+			setActiveIndex((selectedIndex - 1 + flat.length) % flat.length);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			flat[activeIndex]?.run();
+			activeCommand?.run();
 		}
 	};
 
 	return (
 		<CommandPaletteContext.Provider value={{ open, close, toggle }}>
 			{children}
-			{isOpen ? (
-				<div className="fixed inset-0 z-[80] flex items-start justify-center px-4 pt-[10vh]">
-					<div
-						className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-						onClick={close}
-						aria-hidden
-					/>
-					<div
-						role="dialog"
-						aria-modal="true"
-						aria-label="Command palette"
-						className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-kumo-line bg-kumo-base shadow-2xl"
+			<Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+				<Dialog.Portal>
+					<Dialog.Overlay className="fixed inset-0 z-[80] bg-black/45 backdrop-blur-[2px]" />
+					<Dialog.Content
+						aria-describedby={undefined}
+						onOpenAutoFocus={(event) => {
+							event.preventDefault();
+							inputRef.current?.focus();
+						}}
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							invokerRef.current?.focus({ preventScroll: true });
+						}}
+						className="fixed left-1/2 top-[10vh] z-[80] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-kumo-line bg-kumo-base shadow-2xl"
 					>
+						<Dialog.Title className="sr-only">Command palette</Dialog.Title>
 						<div className="flex items-center gap-2.5 border-b border-kumo-line px-3.5 py-3">
 							<MagnifyingGlassIcon className="size-4 shrink-0 text-kumo-subtle" />
 							<input
-								autoFocus
+								ref={inputRef}
 								value={query}
-								onChange={(event) => setQuery(event.target.value)}
+								onChange={(event) => {
+									setQuery(event.target.value);
+									setActiveIndex(0);
+								}}
 								onKeyDown={handleInputKeyDown}
 								placeholder="Jump to a build, a factory view, or an action…"
+								role="combobox"
 								aria-label="Search commands"
+								aria-autocomplete="list"
+								aria-expanded={flat.length > 0}
+								aria-controls={listId}
+								aria-activedescendant={activeCommand ? optionId(activeCommand) : undefined}
 								className="min-w-0 flex-1 bg-transparent text-sm text-kumo-default outline-none placeholder:text-kumo-subtle"
 							/>
-							<button
-								type="button"
-								onClick={close}
+							<Dialog.Close
 								className="helios-kbd transition-colors hover:text-kumo-strong"
 								aria-label="Close command palette"
 							>
 								esc
-							</button>
+							</Dialog.Close>
 						</div>
 
+						{grouped.length === 0 && (
+							<p role="status" className="px-3 py-6 text-center text-xs text-kumo-subtle">
+								No commands match “{query}”.
+							</p>
+						)}
 						<div
 							ref={listRef}
+							id={listId}
+							role="listbox"
+							aria-label="Commands"
+							tabIndex={-1}
+							hidden={grouped.length === 0}
 							className="max-h-[52vh] overflow-y-auto px-1.5 py-2"
 						>
-							{grouped.length === 0 ? (
-								<p className="px-3 py-6 text-center text-xs text-kumo-subtle">
-									No commands match “{query}”.
-								</p>
-							) : (
-								grouped.map(({ group, items }) => (
-									<div key={group} className="mb-1.5 last:mb-0">
-										<p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-kumo-subtle">
+							{grouped.map(({ group, items }) => {
+								const labelId = `${listId}-group-${GROUP_ORDER.indexOf(group)}`;
+								return (
+									<div key={group} role="group" aria-labelledby={labelId} className="mb-1.5 last:mb-0">
+										<p id={labelId} className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-kumo-subtle">
 											{group}
 										</p>
 										{items.map((item) => {
 											const index = flat.indexOf(item);
-											const isActive = index === activeIndex;
+											const isActive = index === selectedIndex;
 											return (
-												<button
+												<div
 													key={item.id}
-													type="button"
+													id={optionId(item)}
+													role="option"
+													aria-selected={isActive}
 													data-index={index}
 													onMouseEnter={() =>
 														setActiveIndex(index)
 													}
 													onClick={item.run}
 													className={cn(
-														'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+														'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
 														isActive
 															? 'bg-brand/10 text-kumo-strong'
 															: 'text-kumo-default hover:bg-kumo-elevated',
@@ -482,12 +491,12 @@ export function CommandPaletteProvider({ children }: { children?: ReactNode }) {
 													{isActive ? (
 														<ArrowRightIcon className="size-3.5 shrink-0 text-brand" />
 													) : null}
-												</button>
+												</div>
 											);
 										})}
 									</div>
-								))
-							)}
+								);
+							})}
 						</div>
 
 						<div className="flex items-center justify-between gap-3 border-t border-kumo-line bg-kumo-elevated/50 px-3.5 py-2">
@@ -506,9 +515,9 @@ export function CommandPaletteProvider({ children }: { children?: ReactNode }) {
 								<span>open</span>
 							</span>
 						</div>
-					</div>
-				</div>
-			) : null}
+					</Dialog.Content>
+				</Dialog.Portal>
+			</Dialog.Root>
 		</CommandPaletteContext.Provider>
 	);
 }
@@ -520,17 +529,18 @@ export function CommandTrigger({ className }: { className?: string }) {
 	return (
 		<button
 			type="button"
-			onClick={() => open()}
+			onClick={(event) => open(undefined, event.currentTarget)}
 			title="Command palette (⌘K)"
 			aria-label="Open command palette"
+			aria-haspopup="dialog"
 			className={cn(
-				'inline-flex h-8 items-center gap-2 rounded-lg border border-kumo-line bg-kumo-base px-2.5 text-xs text-kumo-subtle transition-colors hover:border-brand/40 hover:text-kumo-default',
+				'inline-flex size-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-kumo-line bg-kumo-base text-xs text-kumo-subtle transition-colors hover:border-brand/40 hover:text-kumo-default sm:h-8 sm:w-auto sm:px-2.5',
 				className,
 			)}
 		>
 			<MagnifyingGlassIcon className="size-3.5" />
 			<span className="hidden md:inline">Jump to…</span>
-			<span className="helios-kbd">⌘K</span>
+			<span className="hidden sm:inline-flex"><span className="helios-kbd">⌘K</span></span>
 		</button>
 	);
 }
