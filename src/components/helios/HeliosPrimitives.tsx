@@ -374,7 +374,7 @@ export function HeliosButton({
 }) {
 	const variantClasses = {
 		primary:
-			'border-orange-500/80 bg-orange-500 text-white hover:bg-orange-600 disabled:opacity-50',
+			'border-brand/80 bg-brand text-white hover:bg-brand/90 disabled:opacity-50',
 		secondary:
 			'border-kumo-line bg-kumo-base text-kumo-strong hover:bg-kumo-elevated disabled:opacity-50',
 		danger:

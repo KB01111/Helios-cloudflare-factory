@@ -28,7 +28,7 @@ function getLimitsStatusText(limits: UsageLimitsBadgeState) {
 	if (limits.isExhausted && !limits.hasUserToken)
 		return 'Free limit exhausted';
 	if (limits.showUsage && !limits.isExhausted) return limits.usageText;
-	return 'Connect Cloudflare';
+	return 'Connect AI Gateway';
 }
 
 function getLimitsDetailText(limits: UsageLimitsBadgeState) {
@@ -38,9 +38,9 @@ function getLimitsDetailText(limits: UsageLimitsBadgeState) {
 		return limits.usageText;
 	if (limits.showCredits) return 'Connected to AI Gateway';
 	if (limits.isExhausted && !limits.hasUserToken)
-		return 'Connect Cloudflare to continue building';
+		return 'Connect an AI Gateway to continue building';
 	if (limits.showUsage && !limits.isExhausted) return 'Free tier usage';
-	return 'Use your Cloudflare AI Gateway credits';
+	return 'Use your AI Gateway credits';
 }
 
 export function AuthButton({ className, display = 'icon' }: AuthButtonProps) {

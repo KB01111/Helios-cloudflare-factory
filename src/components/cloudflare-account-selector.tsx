@@ -10,7 +10,7 @@ import { Button, DropdownMenu, LayerCard } from '@cloudflare/kumo';
 import { Switch } from '@/components/ui/switch';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/api-client';
-import { CloudflareLogo } from '@cloudflare/kumo';
+import { HeliosMark } from '@/components/shared/HeliosLogo';
 import {
 	Loader2,
 	CheckCircle2,
@@ -19,7 +19,6 @@ import {
 	RefreshCw,
 } from 'lucide-react';
 import { useLimitsContext } from '@/contexts/limits-context';
-import { CloudflareLogoThemed } from './shared/CloudflareLogoThemed';
 import { startCloudflareConnect } from '@/lib/cloudflare-connect';
 import { ArrowSquareOutIcon, SignOutIcon } from '@phosphor-icons/react';
 
@@ -220,7 +219,7 @@ export function CloudflareAccountSelector() {
 	const cardHeader = (
 		<div className="flex items-center gap-2 font-funky-mono tracking-tighter">
 			<span className="h-lh flex items-center">
-				<CloudflareLogoThemed className="size-5" />
+				<HeliosMark className="size-5 text-brand" />
 			</span>
 			<span>Cloudflare AI Gateway</span>
 		</div>
@@ -250,8 +249,8 @@ export function CloudflareAccountSelector() {
 						</p>
 						<div>
 							<Button onClick={handleReconnect} variant="secondary" className="gap-2">
-								<CloudflareLogo variant="glyph" className="size-4" />
-								Connect Cloudflare
+								<HeliosMark rays={false} className="size-4" />
+								Connect account
 							</Button>
 						</div>
 					</div>
@@ -343,8 +342,8 @@ export function CloudflareAccountSelector() {
 						</p>
 						<div>
 							<Button onClick={handleReconnect} variant="secondary" className="gap-2">
-								<CloudflareLogo variant="glyph" className="size-4" />
-								Connect Cloudflare
+								<HeliosMark rays={false} className="size-4" />
+								Connect account
 							</Button>
 						</div>
 					</div>

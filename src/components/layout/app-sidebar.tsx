@@ -14,7 +14,6 @@ import { isValid } from 'date-fns';
 import { Link, useLocation, useNavigate } from 'react-router';
 import {
 	Button,
-	CloudflareLogo,
 	InputGroup,
 	Sidebar,
 	cn,
@@ -24,6 +23,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useApps, useFavoriteApps, useRecentApps } from '@/hooks/use-apps';
 import { AppActionsDropdown } from '@/components/shared/AppActionsDropdown';
 import { OrangeButton } from '@/components/shared/OrangeButton';
+import { HeliosMark, HeliosMarkTile } from '@/components/shared/HeliosLogo';
 import { AuthButton } from '@/components/auth/auth-button';
 import { useUsageLimitsBadgeState } from '@/components/usage-limits-badge';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -164,7 +164,7 @@ export function AppSidebar() {
 		(!usageLimits.hasUserToken || usageLimits.needsConfiguration);
 	const cloudflareCtaLabel = usageLimits.needsConfiguration
 		? 'Configure AI Gateway'
-		: 'Connect Cloudflare';
+		: 'Connect AI Gateway';
 
 	const handleCloudflareCta = () => {
 		if (usageLimits.needsConfiguration) {
@@ -263,9 +263,9 @@ export function AppSidebar() {
 			>
 				{isCollapsed ? (
 					<div className="relative flex size-9 items-center justify-center">
-						<CloudflareLogo
-							variant="glyph"
-							className="size-7 shrink-0 transition-opacity group-hover/sidebar:opacity-0 group-focus-within/sidebar:opacity-0"
+						<HeliosMarkTile
+							className="size-8 shrink-0 transition-opacity group-hover/sidebar:opacity-0 group-focus-within/sidebar:opacity-0"
+							markClassName="size-[62%]"
 						/>
 						<Sidebar.Trigger
 							aria-label="Open sidebar"
@@ -276,14 +276,17 @@ export function AppSidebar() {
 					<div className="flex w-full min-w-0 items-center gap-2.5">
 						<Link
 							to="/"
+							aria-label="Helios Software Factory"
 							className="flex min-w-0 flex-1 items-center gap-2.5 text-kumo-strong"
 						>
-							<CloudflareLogo
-								variant="glyph"
-								className="size-7 shrink-0"
-							/>
-							<span className="min-w-0 flex-1 truncate text-base font-black font-funky-mono uppercase tracking-wide">
-								Build
+							<HeliosMarkTile className="size-8 shrink-0" />
+							<span className="flex min-w-0 flex-1 flex-col leading-none">
+								<span className="truncate font-funky-mono text-[13px] font-bold uppercase tracking-[0.16em]">
+									Helios
+								</span>
+								<span className="mt-1 truncate text-[9px] font-medium uppercase tracking-[0.2em] text-kumo-subtle">
+									Software Factory
+								</span>
 							</span>
 						</Link>
 						<Sidebar.Trigger
@@ -633,10 +636,9 @@ export function AppSidebar() {
 									: 'h-8! w-full justify-start gap-2 text-sm',
 							)}
 							icon={
-								<CloudflareLogo
-									variant="glyph"
-									color="white"
-									className="size-6 shrink-0"
+								<HeliosMark
+									rays={false}
+									className="size-5 shrink-0 text-white/95"
 								/>
 							}
 						>

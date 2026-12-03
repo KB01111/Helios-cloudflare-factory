@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn } from '@cloudflare/kumo';
-import { CloudflareLogo } from './icons/logos';
 import { Link } from 'react-router';
+import { HeliosWordmark } from './shared/HeliosLogo';
 
 export function Header({
 	className,
@@ -15,11 +15,8 @@ export function Header({
 			)}
 		>
 			<h1 className="flex items-center gap-2 mx-4">
-				<Link to="/">
-					<CloudflareLogo
-						className="h-4 text-bg-bright-dim"
-						aria-label="Cloudflare v1"
-					/>
+				<Link to="/" aria-label="Helios Software Factory home">
+					<HeliosWordmark compact />
 				</Link>
 			</h1>
 			<div className="flex-1"></div>

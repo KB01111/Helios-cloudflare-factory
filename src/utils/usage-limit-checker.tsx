@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, ExternalLink } from 'lucide-react';
-import { CloudflareLogo } from '@/components/icons/logos';
+import { HeliosMark } from '@/components/shared/HeliosLogo';
 import { MINIMUM_CLOUDFLARE_BALANCE } from '../../shared/constants/limits';
 
 export interface LimitCheckDialogResult {
@@ -39,7 +39,7 @@ function createNoTokenDialog(onConnect: () => void, onClose: () => void): React.
 						Daily free limit exhausted
 					</DialogTitle>
 					<DialogDescription className="pt-2 text-sm">
-						You've used your free credits. Connect your Cloudflare account to continue building with your own credits.{' '}
+						You've used your free credits. Connect an AI Gateway to continue building with your own credits.{' '}
 						<a
 							href="https://developers.cloudflare.com/ai-gateway/"
 							target="_blank"
@@ -60,8 +60,8 @@ function createNoTokenDialog(onConnect: () => void, onClose: () => void): React.
 						}}
 						className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white"
 					>
-						<CloudflareLogo className="w-4 h-4 mr-2" color1="#fff" color2="#fff" />
-						Connect Cloudflare
+						<HeliosMark rays={false} className="w-4 h-4 mr-2" />
+						Connect AI Gateway
 					</Button>
 					<Button
 						type="button"
@@ -104,7 +104,7 @@ function createNotConfiguredDialog(onClose: () => void): React.ReactElement {
 						}}
 						className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white"
 					>
-						<CloudflareLogo className="w-4 h-4 mr-2" color1="#fff" color2="#fff" />
+						<HeliosMark rays={false} className="w-4 h-4 mr-2" />
 						Configure Gateway
 					</Button>
 					<Button
@@ -136,7 +136,7 @@ function createInsufficientBalanceDialog(balance: number, accountId: string | un
 						Insufficient credits
 					</DialogTitle>
 					<DialogDescription className="pt-2 text-sm">
-						Your Cloudflare account has ${balance.toFixed(2)} in credits. Add more credits to continue building.{' '}
+						Your AI Gateway has ${balance.toFixed(2)} in credits. Add more credits to continue building.{' '}
 						<a
 							href="https://developers.cloudflare.com/ai-gateway/"
 							target="_blank"
@@ -190,7 +190,7 @@ function createDeployConnectDialog(onConnect: () => void, onClose: () => void): 
 						<AlertCircle className="h-10 w-10 text-text-tertiary" />
 					</div>
 					<DialogTitle className="text-xl">
-						Connect Cloudflare to deploy
+						Connect AI Gateway to deploy
 					</DialogTitle>
 					<DialogDescription className="pt-2 text-sm">
 						Connect your Cloudflare account to deploy this app to your own Workers account and keep it running on your credits.
@@ -205,8 +205,8 @@ function createDeployConnectDialog(onConnect: () => void, onClose: () => void): 
 						}}
 						className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white"
 					>
-						<CloudflareLogo className="w-4 h-4 mr-2" color1="#fff" color2="#fff" />
-						Connect Cloudflare
+						<HeliosMark rays={false} className="w-4 h-4 mr-2" />
+						Connect AI Gateway
 					</Button>
 					<Button
 						type="button"
@@ -250,7 +250,7 @@ function createDeployNotConfiguredDialog(onClose: () => void): React.ReactElemen
 						}}
 						className="w-full sm:w-auto bg-brand-primary hover:bg-brand-primary/90 text-white"
 					>
-						<CloudflareLogo className="w-4 h-4 mr-2" color1="#fff" color2="#fff" />
+						<HeliosMark rays={false} className="w-4 h-4 mr-2" />
 						Open Settings
 					</Button>
 					<Button

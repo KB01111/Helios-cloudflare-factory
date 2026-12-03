@@ -16,6 +16,7 @@ import { OrangeButton } from '@/components/shared/OrangeButton';
 import { ClerkAuthControls, useClerkBridge } from '@/components/auth/ClerkAuthBridge';
 import { useAuthModal } from '../auth/AuthModalProvider';
 import { useHeaderContent } from './header-context';
+import { CommandTrigger } from '../command-palette';
 
 export function GlobalHeader() {
 	const { user, isLoading: authLoading } = useAuth();
@@ -42,7 +43,7 @@ export function GlobalHeader() {
 	return (
 		<>
 			<header className={cn('sticky top-0 z-10')}>
-				<div className="relative flex h-12 items-center gap-2 border-b border-kumo-line pl-2 pr-3 md:gap-3 md:px-4">
+				<div className="relative flex h-12 items-center gap-2 border-b border-kumo-line bg-kumo-base/85 pl-2 pr-3 backdrop-blur-md md:gap-3 md:px-4">
 					{isMobile ? (
 						<SidebarTrigger
 							aria-label="Toggle sidebar"
@@ -74,6 +75,7 @@ export function GlobalHeader() {
 					</div>
 
 					<div className="flex items-center justify-end gap-1.5 shrink-0">
+						<CommandTrigger className="hidden sm:inline-flex" />
 						{content?.trailing}
 						{clerkBridge.enabled ? (
 							<ClerkAuthControls />

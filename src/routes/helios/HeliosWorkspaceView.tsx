@@ -237,8 +237,8 @@ export function HeliosWorkspaceView() {
 					>
 						<ArrowSquareOutIcon className="size-3.5" />
 						{activeProject?.vibeAppId
-							? 'Open in VibeSDK Chat'
-							: 'Open VibeSDK Builder'}
+							? 'Open in Helios Chat'
+							: 'Open Helios Builder'}
 					</Link>
 				</div>
 			</div>

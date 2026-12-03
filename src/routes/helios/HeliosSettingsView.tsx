@@ -126,7 +126,7 @@ export function HeliosSettingsView() {
 									<div className="font-mono text-[11px] text-kumo-subtle">
 										{data?.userId
 											? `Tenant ID: ${data.userId}`
-											: 'Sign in via VibeSDK auth to persist projects & secrets'}
+											: 'Sign in via Helios auth to persist projects & secrets'}
 									</div>
 								</div>
 							</div>

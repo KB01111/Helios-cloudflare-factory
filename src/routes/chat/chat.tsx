@@ -92,7 +92,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { ApiError } from '@/lib/api-client';
 import { capitalizeFirstLetter } from '@/lib/utils';
 import { usePageHeader } from '@/components/layout/header-context';
-import { CloudflareLogo } from '@/components/icons/logos';
+import { HeliosMark } from '@/components/shared/HeliosLogo';
 
 const isPhasicBlueprint = (
 	blueprint?: BlueprintType | null,
@@ -425,7 +425,7 @@ function ChatSession() {
 								{isDeploying ? (
 									<LoaderCircle className="size-3.5 animate-spin" />
 								) : (
-									<CloudflareLogo className="size-3.5" />
+									<HeliosMark className="size-3.5" />
 								)}
 								{isDeploying
 									? 'Deploying...'
@@ -1082,7 +1082,7 @@ function ChatSession() {
 	if (awaitingStartConfirmation) {
 		return (
 			<div className="size-full flex items-center justify-center p-6 text-text-primary">
-				<title>Start building - Build</title>
+				<title>Start building · Helios</title>
 				<div className="max-w-lg w-full flex flex-col gap-4 rounded-xl border bg-kumo-elevated p-6">
 					<h1 className="text-lg font-medium">
 						Start building this app?
@@ -1115,7 +1115,7 @@ function ChatSession() {
 	return (
 		<RollbackContext.Provider value={rollbackHandler}>
 			<title>
-				{headerTitle ? `${headerTitle} - Build` : 'Chat - Build'}
+				{headerTitle ? `${headerTitle} · Helios` : 'Chat · Helios'}
 			</title>
 			<div className="size-full flex flex-col min-h-0 text-text-primary">
 				<div className="flex-1 flex min-h-0 overflow-hidden justify-center">

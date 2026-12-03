@@ -25,6 +25,10 @@
 	--color-input: var(--input);
 	--color-ring: var(--ring);
 
+	--color-brand: var(--helios-brand);
+	--color-brand-light: var(--helios-brand-light);
+	--color-brand-deep: var(--helios-brand-deep);
+
 	--color-bg-1: var(--build-chat-colors-bg-1);
 	--color-bg-2: var(--build-chat-colors-bg-2);
 	--color-bg-3: var(--build-chat-colors-bg-3);
@@ -34,7 +38,6 @@
 	--color-border-tertiary: var(--build-chat-colors-border-tertiary);
 	--color-danger: var(--build-chat-colors-danger);
 	--color-brand-primary: var(--build-chat-colors-brand-primary);
-	--color-brand-light: var(--build-chat-colors-brand-light);
 	--color-text-inverted: var(--build-chat-colors-text-inverted);
 	--color-text-primary: var(--build-chat-colors-text-primary);
 	--color-text-secondary: var(--build-chat-colors-text-secondary);
@@ -50,51 +53,65 @@
 		'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 	--font-funky-mono: 'Departure Mono', var(--font-mono);
 
-	--color-brand: #ff3d00;
-	--color-text: #000;
+	--color-text: var(--helios-ink);
 }
+
+/* ---------------------------------------------------------------------------
+   Helios design tokens — solar ember + gold on warm paper / obsidian
+   ------------------------------------------------------------------------ */
 
 @layer base {
 	:root {
-		--radius: 0.625rem;
-		--destructive: oklch(0.577 0.245 27.325);
-		--border: oklch(0.922 0 0);
-		--input: oklch(0.922 0 0);
-		--ring: oklch(0.708 0 0);
-		--build-chat-colors-bg-1: #e7e7e7;
-		--build-chat-colors-bg-2: #f6f6f6;
-		--build-chat-colors-bg-3: #fbfbfc;
+		--radius: 0.75rem;
+		--destructive: #b3261e;
+		--border: #e3ded4;
+		--input: #e3ded4;
+		--ring: #d1450f;
+
+		/* Brand ramp */
+		--helios-brand: #d1450f;
+		--helios-brand-light: #f59e2b;
+		--helios-brand-deep: #9f330a;
+		--helios-ink: #14100d;
+
+		/* Chat / surface palette */
+		--build-chat-colors-bg-1: #efece5;
+		--build-chat-colors-bg-2: #f7f5f0;
+		--build-chat-colors-bg-3: #fbfaf6;
 		--build-chat-colors-bg-4: #ffffff;
-		--build-chat-colors-border-primary: #e5e5e5;
-		--build-chat-colors-border-secondary: #eeeeee;
-		--build-chat-colors-border-tertiary: #eeeeee;
-		--build-chat-colors-danger: #950000cc;
-		--build-chat-colors-brand-primary: #f6821f;
-		--build-chat-colors-brand-light: #faae42;
+		--build-chat-colors-border-primary: #e3ded4;
+		--build-chat-colors-border-secondary: #ece7dd;
+		--build-chat-colors-border-tertiary: #f1ede5;
+		--build-chat-colors-danger: #b3261ee0;
+		--build-chat-colors-brand-primary: var(--helios-brand);
+		--build-chat-colors-brand-light: var(--helios-brand-light);
 		--build-chat-colors-text-inverted: #ffffff;
-		--build-chat-colors-text-primary: #0a0a0a;
-		--build-chat-colors-text-secondary: #171717;
-		--build-chat-colors-text-tertiary: #21212199;
+		--build-chat-colors-text-primary: #14100d;
+		--build-chat-colors-text-secondary: #3a332c;
+		--build-chat-colors-text-tertiary: #6b625a;
 	}
 
 	[data-mode='dark'] {
-		--destructive: #ef4444; /* Error red */
-		--border: #393939; /* Primary border color */
-		--input: #292929; /* Input background */
+		--destructive: #f2564a;
+		--border: #2c2621;
+		--input: #241f1a;
+		--ring: #f59e2b;
 
-		--build-chat-colors-bg-1: #151515;
-		--build-chat-colors-bg-2: #1f2020;
-		--build-chat-colors-bg-3: #292929;
-		--build-chat-colors-bg-4: #3c3c3c;
-		--build-chat-colors-border-primary: #393939;
-		--build-chat-colors-border-secondary: #454746;
-		--build-chat-colors-border-tertiary: #454746;
-		--build-chat-colors-brand-primary: #f6821f;
-		--build-chat-colors-brand-light: #faae42;
-		--build-chat-colors-text-inverted: #000000;
-		--build-chat-colors-text-primary: #ffffff;
-		--build-chat-colors-text-secondary: #cdcaca;
-		--build-chat-colors-text-tertiary: #bcb9b9;
+		--helios-brand-light: #ffb04a;
+
+		--build-chat-colors-bg-1: #0c0a09;
+		--build-chat-colors-bg-2: #151211;
+		--build-chat-colors-bg-3: #1d1a17;
+		--build-chat-colors-bg-4: #2a241e;
+		--build-chat-colors-border-primary: #2c2621;
+		--build-chat-colors-border-secondary: #3a332c;
+		--build-chat-colors-border-tertiary: #423a32;
+		--build-chat-colors-brand-primary: #f2601f;
+		--build-chat-colors-brand-light: #ffb04a;
+		--build-chat-colors-text-inverted: #ffffff;
+		--build-chat-colors-text-primary: #f7f4ef;
+		--build-chat-colors-text-secondary: #cfc7bc;
+		--build-chat-colors-text-tertiary: #a69c90;
 	}
 
 	* {
@@ -108,7 +125,12 @@
 	}
 
 	body {
-		@apply bg-kumo-base text-kumo-default;
+		@apply bg-kumo-base text-kumo-default antialiased;
+		font-feature-settings: 'ss01', 'cv01';
+	}
+
+	::selection {
+		background-color: color-mix(in oklab, var(--helios-brand) 26%, transparent);
 	}
 
 	button {
@@ -120,16 +142,119 @@
 	}
 }
 
-.vibesdk-sidebar-wrapper {
+/*
+ * UI-kit palette overrides. Unlayered on purpose so they take precedence over
+ * the kit's own theme layer, and over any dark-mode variant it ships.
+ */
+:root {
+	--color-kumo-canvas: #f6f4ef;
+	--color-kumo-base: #fdfcf9;
+	--color-kumo-elevated: #ffffff;
+	--color-kumo-line: #e3ded4;
+	--color-kumo-default: #2c2621;
+	--color-kumo-strong: #14100d;
+	--color-kumo-subtle: #6b625a;
+	--color-kumo-brand: var(--helios-brand);
+}
+
+[data-mode='dark'] {
+	--color-kumo-canvas: #0c0a09;
+	--color-kumo-base: #14110f;
+	--color-kumo-elevated: #1d1a17;
+	--color-kumo-line: #2c2621;
+	--color-kumo-default: #eae4db;
+	--color-kumo-strong: #f7f4ef;
+	--color-kumo-subtle: #a69c90;
+	--color-kumo-brand: #f2601f;
+}
+
+/* ---------------------------------------------------------------------------
+   Shell
+   ------------------------------------------------------------------------ */
+
+.helios-sidebar-shell {
 	height: 100svh;
 	--sidebar-width: 320px !important;
 	--sidebar-width-icon: 52px !important;
 }
 
 @media (max-width: 767px) {
-	.vibesdk-sidebar-wrapper {
+	.helios-sidebar-shell {
 		--sidebar-width: 18rem !important;
 	}
+}
+
+/* Small mono label used above hero copy and section headers. */
+.helios-eyebrow {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	border-radius: 9999px;
+	border: 1px solid color-mix(in oklab, var(--helios-brand) 26%, transparent);
+	background-color: color-mix(in oklab, var(--helios-brand) 7%, transparent);
+	padding: 0.3rem 0.7rem;
+	font-family: var(--font-funky-mono), ui-monospace, monospace;
+	font-size: 0.6875rem;
+	line-height: 1;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: color-mix(in oklab, var(--helios-brand) 82%, #14100d);
+}
+
+[data-mode='dark'] .helios-eyebrow {
+	color: color-mix(in oklab, var(--helios-brand-light) 78%, #f7f4ef);
+	border-color: color-mix(in oklab, var(--helios-brand-light) 24%, transparent);
+	background-color: color-mix(in oklab, var(--helios-brand-light) 9%, transparent);
+}
+
+/* Keycap used by the command palette and keyboard hints. */
+.helios-kbd {
+	display: inline-flex;
+	min-width: 1.35rem;
+	align-items: center;
+	justify-content: center;
+	border-radius: 0.35rem;
+	border: 1px solid var(--color-kumo-line, #e3ded4);
+	background-color: color-mix(
+		in oklab,
+		var(--color-kumo-elevated, #ffffff) 70%,
+		transparent
+	);
+	padding: 0.1rem 0.32rem;
+	font-family: var(--font-funky-mono), ui-monospace, monospace;
+	font-size: 0.625rem;
+	line-height: 1.15;
+	color: inherit;
+	box-shadow: 0 1px 0 color-mix(in oklab, currentColor 12%, transparent);
+}
+
+.helios-kbd + .helios-kbd {
+	margin-left: 0.15rem;
+}
+
+/* Faint blueprint grid for factory surfaces. Uses currentColor so it adapts. */
+@utility helios-grid {
+	background-image:
+		linear-gradient(
+			to right,
+			color-mix(in oklab, currentColor 5%, transparent) 1px,
+			transparent 1px
+		),
+		linear-gradient(
+			to bottom,
+			color-mix(in oklab, currentColor 5%, transparent) 1px,
+			transparent 1px
+		);
+	background-size: 44px 44px;
+}
+
+/* Soft solar wash, for headers and empty states. */
+@utility helios-glow {
+	background-image: radial-gradient(
+		62% 120% at 50% 0%,
+		color-mix(in oklab, var(--helios-brand) 12%, transparent) 0%,
+		transparent 68%
+	);
 }
 
 /* Subtle chat edge throb effect */
@@ -137,13 +262,13 @@
 	0%,
 	100% {
 		box-shadow:
-			0 0 0 0 rgba(246, 130, 31, 0.1),
-			inset 0 0 0 1px rgba(246, 130, 31, 0.16);
+			0 0 0 0 color-mix(in oklab, var(--helios-brand) 10%, transparent),
+			inset 0 0 0 1px color-mix(in oklab, var(--helios-brand) 16%, transparent);
 	}
 	50% {
 		box-shadow:
-			0 0 0 6px rgba(255, 61, 0, 0.08),
-			inset 0 0 0 2px rgba(255, 61, 0, 0.22);
+			0 0 0 6px color-mix(in oklab, var(--helios-brand) 8%, transparent),
+			inset 0 0 0 2px color-mix(in oklab, var(--helios-brand) 22%, transparent);
 	}
 }
 
@@ -204,7 +329,7 @@
 .run-app-icons > span {
 	position: absolute;
 	display: flex;
-	color: var(--icon-color, var(--color-brand, #f6821f));
+	color: var(--icon-color, var(--color-brand, #d1450f));
 	opacity: var(--op, 0.22);
 	animation: run-app-icon-float var(--dur, 7s) ease-in-out infinite;
 	animation-delay: var(--delay, 0s);
@@ -236,44 +361,44 @@
 	position: absolute;
 	inset: 0;
 	background:
-		/* Warm brand core behind headline + prompt */
+		/* Solar core behind headline + prompt */
 		radial-gradient(
-			ellipse 42% 34% at 50% 28%,
-			rgba(246, 130, 31, 0.18) 0%,
-			rgba(246, 130, 31, 0.08) 32%,
-			transparent 68%
+			ellipse 44% 36% at 50% 26%,
+			color-mix(in oklab, var(--helios-brand) 20%, transparent) 0%,
+			color-mix(in oklab, var(--helios-brand-light) 10%, transparent) 34%,
+			transparent 70%
 		),
-		/* Soft cool rim so the stage reads as lit, not flat orange */
+		/* Soft rim so the stage reads as lit, not flat */
 		radial-gradient(
-				ellipse 58% 46% at 50% 30%,
-				rgba(255, 255, 255, 0.06) 0%,
-				transparent 62%
-			),
+			ellipse 58% 46% at 50% 30%,
+			color-mix(in oklab, var(--helios-brand-light) 8%, transparent) 0%,
+			transparent 62%
+		),
 		/* Falloff — rest of page stays quiet */
 		radial-gradient(
-				ellipse 90% 75% at 50% 34%,
-				transparent 40%,
-				rgba(0, 0, 0, 0.35) 100%
-			);
+			ellipse 92% 78% at 50% 34%,
+			transparent 42%,
+			rgba(0, 0, 0, 0.32) 100%
+		);
 }
 
 :root:not([data-mode='dark']) .home-atmosphere__spotlight {
 	background:
 		radial-gradient(
-			ellipse 42% 34% at 50% 28%,
-			rgba(246, 130, 31, 0.14) 0%,
-			rgba(246, 130, 31, 0.05) 32%,
-			transparent 68%
+			ellipse 44% 36% at 50% 26%,
+			color-mix(in oklab, var(--helios-brand) 14%, transparent) 0%,
+			color-mix(in oklab, var(--helios-brand-light) 7%, transparent) 34%,
+			transparent 70%
 		),
 		radial-gradient(
 			ellipse 58% 46% at 50% 30%,
-			rgba(255, 255, 255, 0.55) 0%,
+			rgba(255, 255, 255, 0.6) 0%,
 			transparent 62%
 		),
 		radial-gradient(
-			ellipse 90% 75% at 50% 34%,
-			transparent 42%,
-			rgba(0, 0, 0, 0.06) 100%
+			ellipse 92% 78% at 50% 34%,
+			transparent 44%,
+			rgba(60, 44, 26, 0.07) 100%
 		);
 }
 
@@ -348,8 +473,8 @@
 @utility text-brand-emphasis {
 	background-image: linear-gradient(
 		to bottom,
-		color-mix(in oklch, var(--color-brand), white 15%),
-		var(--color-brand)
+		color-mix(in oklch, var(--helios-brand-light), white 8%),
+		var(--helios-brand)
 	);
 	-webkit-background-clip: text;
 	background-clip: text;
@@ -363,27 +488,29 @@
 }
 
 ::-webkit-scrollbar {
-	width: 8px;
-	height: 8px;
+	width: 10px;
+	height: 10px;
 	background-color: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-	background-color: rgba(0, 0, 0, 0.2);
-	border-radius: 4px;
+	background-color: rgba(90, 78, 66, 0.24);
+	border-radius: 6px;
+	border: 2px solid transparent;
+	background-clip: content-box;
 	transition: background-color 0.2s ease;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background-color: rgba(0, 0, 0, 0.3);
+	background-color: rgba(90, 78, 66, 0.42);
 }
 
 [data-mode='dark'] ::-webkit-scrollbar-thumb {
-	background-color: rgba(255, 255, 255, 0.2);
+	background-color: rgba(226, 214, 200, 0.18);
 }
 
 [data-mode='dark'] ::-webkit-scrollbar-thumb:hover {
-	background-color: rgba(255, 255, 255, 0.3);
+	background-color: rgba(226, 214, 200, 0.32);
 }
 
 ::-webkit-scrollbar-corner {
