@@ -1,7 +1,7 @@
 import { useState, useMemo, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { type UsageSummary, type LimitConfig } from '@/hooks/use-limits';
-import { CloudflareLogo } from './icons/logos';
+import { HeliosMark } from './shared/HeliosLogo';
 import { CREDITS_BANNER_THRESHOLD } from '../../shared/constants/limits';
 
 interface CreditsBannerProps {
@@ -91,7 +91,7 @@ function buildConnectedBalanceContent(
 	}
 	return (
 		<span className="inline-flex items-center gap-1">
-			<CloudflareLogo className="w-3.5 h-3.5" />
+			<HeliosMark rays={false} className="w-3.5 h-3.5 text-brand" />
 			<span>{formatMoney(credits.credits, credits.currency)} {resetSuffix}</span>
 		</span>
 	);
@@ -230,7 +230,7 @@ function BannerContent({
 						onClick={onConnectCloudflare}
 						className="inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-sm text-white bg-brand/25 hover:bg-brand transition-colors duration-200"
 					>
-						<CloudflareLogo className="w-3.5 h-3.5" color1="#fff" color2="#fff" />
+						<HeliosMark rays={false} className="w-3.5 h-3.5" />
 						Connect
 					</button>
 				)}

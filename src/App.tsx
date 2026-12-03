@@ -14,6 +14,7 @@ import { Toasty } from '@cloudflare/kumo';
 import { createQueryClient, queryPersistOptions } from './lib/query-client';
 import { useAppsQuerySync } from './hooks/use-apps';
 import { AppLinkProvider } from './components/providers/app-link-provider';
+import { CommandPaletteProvider } from './components/command-palette';
 
 function AppsQuerySync() {
 	useAppsQuerySync();
@@ -36,17 +37,19 @@ export default function App() {
 								<AppsQuerySync />
 								<LimitsProvider>
 									<AuthModalProvider>
-										<AppLayout>
-											<Toasty>
-												<AppLinkProvider>
-													<Outlet />
-												</AppLinkProvider>
-											</Toasty>
-										</AppLayout>
-										<Toaster
-											richColors
-											position="top-right"
-										/>
+										<CommandPaletteProvider>
+											<AppLayout>
+												<Toasty>
+													<AppLinkProvider>
+														<Outlet />
+													</AppLinkProvider>
+												</Toasty>
+											</AppLayout>
+											<Toaster
+												richColors
+												position="top-right"
+											/>
+										</CommandPaletteProvider>
 									</AuthModalProvider>
 								</LimitsProvider>
 							</AuthProvider>

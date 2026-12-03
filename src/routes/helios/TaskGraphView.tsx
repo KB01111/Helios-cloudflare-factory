@@ -178,7 +178,7 @@ export function TaskGraphView() {
 				stroke:
 					dep.dependencyType === 'approval_gate'
 						? '#f59e0b'
-						: 'var(--build-chat-colors-brand-primary, #f6821f)',
+						: 'var(--build-chat-colors-brand-primary, #d1450f)',
 				strokeWidth: 1.75,
 			},
 		}));

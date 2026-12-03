@@ -2,7 +2,8 @@
 <html lang="en">
 	<head>
 		<meta charset="UTF-8" />
-		<link rel="icon" href="/favicon.ico" />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="alternate icon" href="/favicon.ico" sizes="any" />
 		<link
 			rel="preload"
 			href="/fonts/DepartureMono-Regular.woff2"
@@ -11,9 +12,15 @@
 			crossorigin
 		/>
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://esm.sh https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self'; img-src 'self' data: https:; connect-src 'self' wss: ws: http: https:; frame-src 'self' http://*.localhost:* https://*;" />
-		<title>Build</title>
-		<meta name="description" content="Ship your app from idea to v1!" />
+		<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://cdnjs.cloudflare.com https://cdn.tailwindcss.com https://esm.sh; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; font-src 'self'; img-src 'self' data: https:; connect-src 'self' wss: ws: http: https:; frame-src 'self' http://*.localhost:* https://*;" />
+		<title>Helios Software Factory</title>
+		<meta name="description" content="Helios is an autonomous software factory: describe what you need and it plans, builds, verifies, and ships a running app." />
+		<meta name="theme-color" content="#d1450f" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0c0a09" media="(prefers-color-scheme: dark)" />
+		<meta name="application-name" content="Helios" />
+		<meta name="apple-mobile-web-app-title" content="Helios" />
+		<meta property="og:title" content="Helios Software Factory" />
+		<meta property="og:description" content="Describe an app — Helios plans it, writes the code, verifies it in a real browser, and ships a live preview." />
 		<script>
 			(function () {
 				try {

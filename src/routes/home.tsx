@@ -24,6 +24,8 @@ import { toast } from 'sonner';
 import { useLimitsContext } from '@/contexts/limits-context';
 import { checkCanSendPrompt } from '@/utils/usage-limit-checker';
 import { PromptBox } from '@/components/prompt-box';
+import { HeliosMark } from '@/components/shared/HeliosLogo';
+import { PromptRecipes } from '@/components/shared/PromptRecipes';
 import { InfoIcon, PaperPlaneTiltIcon } from '@phosphor-icons/react';
 import { startCloudflareConnect } from '@/lib/cloudflare-connect';
 
@@ -60,6 +62,16 @@ export default function Home() {
 		};
 		toast.error(messages[authError] ?? messages.auth_failed);
 		searchParams.delete('error');
+		setSearchParams(searchParams, { replace: true });
+	}, [searchParams, setSearchParams]);
+
+	// Prefill the prompt from `?prompt=` so palette recipes and shared links
+	// arrive with a well-shaped request ready to run.
+	useEffect(() => {
+		const promptParam = searchParams.get('prompt');
+		if (!promptParam) return;
+		setQuery(promptParam);
+		searchParams.delete('prompt');
 		setSearchParams(searchParams, { replace: true });
 	}, [searchParams, setSearchParams]);
 
@@ -185,7 +197,7 @@ export default function Home() {
 
 	return (
 		<div className="relative flex flex-col items-center w-full min-h-full">
-			<title>Build</title>
+			<title>Helios Software Factory</title>
 			<div className="home-atmosphere" aria-hidden>
 				<div className="home-atmosphere__spotlight" />
 			</div>
@@ -203,14 +215,28 @@ export default function Home() {
 								: 'mt-[18vh] sm:mt-[22vh] md:mt-[26vh]',
 						)}
 					>
-						<div className="mb-6 sm:mb-7 grid gap-2">
-							<h1 className="w-full text-center text-[clamp(1.75rem,4.5vw,2.5rem)] font-semibold leading-[1.12] text-kumo-strong/80 z-20">
+						<div className="mb-6 sm:mb-8 grid gap-3 sm:gap-4">
+							<div className="z-20 flex justify-center">
+								<span className="helios-eyebrow">
+									<HeliosMark
+										rays={false}
+										className="size-3.5 text-brand"
+									/>
+									Helios Software Factory
+								</span>
+							</div>
+							<h1 className="w-full text-center text-[clamp(1.9rem,5vw,2.85rem)] font-semibold leading-[1.08] tracking-tight text-kumo-strong z-20">
 								What should we{' '}
-								<span className="font-funky-mono font-bold text-[1.1em] tracking-tighter uppercase text-brand-emphasis">
-									build
+								<span className="font-funky-mono font-bold text-[1.06em] tracking-tighter uppercase text-brand-emphasis">
+									ship
 								</span>{' '}
 								today?
 							</h1>
+							<p className="mx-auto max-w-md text-center text-sm leading-relaxed text-kumo-subtle z-20">
+								Describe what you need. Helios plans it, writes
+								the code, verifies it in a real browser, and
+								ships a preview you can run.
+							</p>
 						</div>
 						<PromptBox
 							value={query}
@@ -249,6 +275,14 @@ export default function Home() {
 								) : undefined
 							}
 						/>
+						<PromptRecipes
+							className="mt-4"
+							onPick={(prompt) => setQuery(prompt)}
+						/>
+						<p className="mt-3 text-center text-[11px] text-kumo-subtle">
+							Press <span className="helios-kbd">⌘</span>{' '}
+							<span className="helios-kbd">K</span> to jump anywhere
+						</p>
 					</motion.div>
 				</div>
 
@@ -261,12 +295,10 @@ export default function Home() {
 							className="w-full max-w-2xl px-5 sm:px-6 mt-4"
 						>
 							<div
-								className="flex items-start gap-2 px-4 py-3 rounded-xl bg-bg-4/50 dark:bg-bg-2/50 shadow-sm"
-								style={{ borderColor: 'rgba(255, 61, 0, 0.2)' }}
+								className="flex items-start gap-2 px-4 py-3 rounded-xl border border-brand/20 bg-bg-4/50 dark:bg-bg-2/50 shadow-sm"
 							>
 								<InfoIcon
-									className="size-4 flex-shrink-0 mt-0.5"
-									style={{ color: '#ff3d00' }}
+									className="size-4 flex-shrink-0 mt-0.5 text-brand"
 								/>
 								<p className="text-xs text-kumo-subtle leading-relaxed">
 									<span className="font-medium text-text-secondary">

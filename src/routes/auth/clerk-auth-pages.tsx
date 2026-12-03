@@ -8,10 +8,11 @@
 
 import { Link } from 'react-router';
 import { SignIn, SignUp } from '@clerk/react';
-import { ArrowLeftIcon, ShieldCheckIcon, SunHorizonIcon } from '@phosphor-icons/react';
+import { ArrowLeftIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import { useClerkBridge } from '@/components/auth/ClerkAuthBridge';
 import { useAuthModal } from '@/components/auth/AuthModalProvider';
 import { OrangeButton } from '@/components/shared/OrangeButton';
+import { HeliosMarkTile } from '@/components/shared/HeliosLogo';
 
 function ClerkAuthPageShell({
 	title,
@@ -29,9 +30,7 @@ function ClerkAuthPageShell({
 					to="/helios/mission-control"
 					className="inline-flex items-center gap-2.5 text-kumo-strong"
 				>
-					<span className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-sm">
-						<SunHorizonIcon className="size-5" weight="fill" />
-					</span>
+					<HeliosMarkTile className="size-9 rounded-xl" />
 					<span className="text-left">
 						<span className="block text-sm font-bold tracking-wider uppercase font-funky-mono">
 							Helios
@@ -88,7 +87,7 @@ function UnconfiguredClerkFallback({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 			<p className="text-xs text-kumo-subtle">
 				Set <code className="font-mono">CLERK_PUBLISHABLE_KEY</code> and{' '}
 				<code className="font-mono">CLERK_SECRET_KEY</code> to enable Clerk{' '}
-				{mode === 'sign-in' ? 'sign-in' : 'sign-up'}, or continue with built-in VibeSDK authentication.
+				{mode === 'sign-in' ? 'sign-in' : 'sign-up'}, or continue with built-in Helios authentication.
 			</p>
 			<div className="flex justify-center pt-1">
 				<OrangeButton onClick={() => showAuthModal()}>

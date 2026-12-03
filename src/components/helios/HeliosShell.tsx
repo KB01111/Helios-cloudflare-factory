@@ -18,7 +18,6 @@ import {
 	ShieldCheckIcon,
 	SidebarSimpleIcon,
 	SignInIcon,
-	SunHorizonIcon,
 	UsersThreeIcon,
 	WarningOctagonIcon,
 } from '@phosphor-icons/react';
@@ -41,6 +40,7 @@ import {
 	HeliosModal,
 	StatusBadge,
 } from './HeliosPrimitives';
+import { HeliosMarkTile } from '@/components/shared/HeliosLogo';
 
 export type HeliosSectionId =
 	| 'mission-control'
@@ -152,9 +152,7 @@ export function HeliosShell({
 							to="/helios/mission-control"
 							className="flex min-w-0 items-center gap-2 text-kumo-strong"
 						>
-							<span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 text-white shadow-xs">
-								<SunHorizonIcon className="size-4" weight="fill" />
-							</span>
+							<HeliosMarkTile className="size-8" />
 							<span className="min-w-0 truncate">
 								<span className="block truncate text-xs font-bold tracking-wider uppercase font-funky-mono">
 									Helios
@@ -205,7 +203,7 @@ export function HeliosShell({
 													? 'justify-center px-0 py-2'
 													: 'px-2.5 py-1.5',
 												isActive
-													? 'bg-orange-500/12 text-orange-600 dark:text-orange-300'
+													? 'bg-brand/12 text-brand-primary'
 													: 'text-kumo-subtle hover:bg-kumo-elevated hover:text-kumo-strong',
 											)}
 										>
@@ -224,18 +222,18 @@ export function HeliosShell({
 					})}
 				</nav>
 
-				{/* Footer Link back to VibeSDK App Builder */}
+				{/* Footer link back to the Helios app builder */}
 				<div className="shrink-0 border-t border-kumo-line p-2">
 					<Link
 						to="/"
-						title="Return to VibeSDK App Builder"
+						title="Return to the Helios app builder"
 						className={cn(
 							'flex items-center gap-2 rounded-lg border border-kumo-line bg-kumo-canvas px-2.5 py-1.5 text-xs font-medium text-kumo-subtle hover:bg-kumo-elevated hover:text-kumo-strong',
 							collapsed && 'justify-center px-0',
 						)}
 					>
 						<ArrowLeftIcon className="size-3.5 shrink-0" />
-						{!collapsed ? <span className="truncate">VibeSDK Builder</span> : null}
+						{!collapsed ? <span className="truncate">App Builder</span> : null}
 					</Link>
 				</div>
 			</aside>

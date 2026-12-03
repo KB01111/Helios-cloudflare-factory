@@ -146,8 +146,8 @@ export default function Profile() {
 		<div className="min-h-screen">
 			<title>
 				{user?.displayName
-					? `${user.displayName} - Profile - Build`
-					: 'Profile - Build'}
+					? `${user.displayName} - Profile · Helios`
+					: 'Profile · Helios'}
 			</title>
 			<main className="container mx-auto max-w-4xl px-4 py-12 pb-24">
 				{/* Header */}
